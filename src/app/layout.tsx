@@ -30,7 +30,7 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mithileshoff.vercel.app"),
+  metadataBase: new URL("https://mithileshhh.vercel.app"),
   title: "Mithilesh KS — Developer & Designer",
   description:
     "Full stack developer and designer based in Chennai, India. Building practical products with Next.js, React, Python and FastAPI.",
