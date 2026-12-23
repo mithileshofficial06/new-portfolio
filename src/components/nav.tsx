@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { NAV_LINKS, PROFILE } from "@/lib/content";
 
 import { CylinderWordmark } from "./cylinder-wordmark";
-import { useIntroReady } from "./intro-context";
+import { useDoor } from "./intro-context";
 import { MobileMenu } from "./mobile-menu";
 
 function LocalClock() {
@@ -31,9 +31,7 @@ function LocalClock() {
   }, []);
 
   return (
-    <span className="label hidden tabular-nums lg:inline-block">
-      Chennai {time ?? "--:--:--"}
-    </span>
+    <span className="label hidden tabular-nums lg:inline-block">Chennai {time ?? "--:--:--"}</span>
   );
 }
 
@@ -42,21 +40,22 @@ function useActiveSection() {
   const [active, setActive] = useState<string>("");
 
   useEffect(() => {
-    const ids = NAV_LINKS.map((link) => link.href.slice(1));
-    const nodes = ids
-      .map((id) => document.getElementById(id))
-      .filter((node): node is HTMLElement => Boolean(node));
-
+    const nodes = NAV_LINKS.map((link) => document.getElementById(link.href.slice(1))).filter(
+      (node): node is HTMLElement => Boolean(node),
+    );
     if (!nodes.length) return;
 
+    // A band across the middle of the window: a section is in it, or it is not.
+    const within = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible) setActive(visible.target.id);
+        for (const { isIntersecting, target } of entries) {
+          if (isIntersecting) within.add(target.id);
+          else within.delete(target.id);
+        }
+        setActive(nodes.find((node) => within.has(node.id))?.id ?? "");
       },
-      { rootMargin: "-45% 0px -45% 0px", threshold: [0, 0.25, 0.5, 1] },
+      { rootMargin: "-45% 0px -45% 0px" },
     );
 
     nodes.forEach((node) => observer.observe(node));
@@ -67,36 +66,38 @@ function useActiveSection() {
 }
 
 export function Nav() {
-  const ready = useIntroReady();
+  const door = useDoor();
+  const ready = door === "open";
   const active = useActiveSection();
   const { scrollY } = useScroll();
   const [condensed, setCondensed] = useState(false);
 
+  // See-through over the desk, and paper as soon as the page slides under it.
   useMotionValueEvent(scrollY, "change", (latest) => {
-    setCondensed(latest > 40);
+    setCondensed(latest > window.innerHeight * 0.75);
   });
 
   return (
     <motion.header
+      data-door={door}
+      inert={!ready}
       className="fixed inset-x-0 top-0 z-100"
       initial={{ y: -80, opacity: 0 }}
       animate={ready ? { y: 0, opacity: 1 } : undefined}
       transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
     >
       <div
-        className={`border-line/80 mx-auto flex max-w-[1600px] items-center justify-between border-b px-6 transition-[padding,background-color,backdrop-filter] duration-500 md:px-10 ${
-          condensed ? "bg-void/70 py-3 backdrop-blur-xl" : "py-5 backdrop-blur-[2px]"
+        data-bar
+        className={`flex h-14 items-center justify-between px-6 transition-[background-color] duration-500 md:px-10 ${
+          condensed ? "bg-void" : ""
         }`}
       >
-        {/* Wordmark set in the serif — the one voice in the page that isn't
-            grotesk or mono. Every letter rides its own drum and rolls
-            forever, the turn travelling left to right, so the mark is the
-            logo. Below sm only the M is left standing. */}
+        {/* Every letter rides its own drum, the turn travelling left to right. */}
         <a
           href="#top"
-          className="text-chalk font-serif text-xl leading-none tracking-[-0.01em] md:text-2xl"
+          className="text-chalk font-display text-lg leading-none font-[850] tracking-[-0.03em] [font-stretch:92%]"
         >
-          <CylinderWordmark text={PROFILE.name} collapseAfter={0} />
+          <CylinderWordmark text={PROFILE.name} />
         </a>
 
         <nav className="hidden items-center gap-9 lg:flex">
@@ -107,18 +108,16 @@ export function Nav() {
                 key={link.href}
                 href={link.href}
                 aria-current={isActive ? "true" : undefined}
-                className={`label relative py-1 transition-colors duration-300 ${
+                className={`label relative py-2 transition-colors duration-300 ${
                   isActive ? "text-chalk" : "hover:text-chalk"
                 }`}
               >
-                <span className="relative">
-                  {link.label}
-                  <span
-                    className={`bg-chalk absolute -bottom-1 left-0 h-px transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      isActive ? "w-full" : "w-0"
-                    }`}
-                  />
-                </span>
+                {link.label}
+                <span
+                  className={`bg-ember absolute bottom-0.5 left-0 h-px w-full origin-left transition-transform duration-500 ease-out-expo ${
+                    isActive ? "" : "scale-x-0"
+                  }`}
+                />
               </a>
             );
           })}
@@ -128,7 +127,7 @@ export function Nav() {
           <LocalClock />
           <a
             href={`mailto:${PROFILE.email}`}
-            className="border-line text-chalk hover:bg-chalk hover:text-void hidden rounded-full border px-4 py-1.5 font-mono text-[11px] tracking-[0.18em] uppercase transition-colors duration-400 lg:inline-block"
+            className="label text-chalk hover:bg-chalk hover:text-void border-chalk hidden border px-4 py-2 transition-colors duration-300 lg:inline-block"
           >
             Let&rsquo;s talk
           </a>

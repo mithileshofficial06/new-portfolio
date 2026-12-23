@@ -1,32 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Archivo, Bodoni_Moda, Martian_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-/**
- * Loaded as a variable font (no fixed `weight`) so the hero can drive `wght`
- * 100→900 and `wdth` per character under the cursor.
- */
+/* The three voices of the site. All variable, so that weight and width can move. */
 const archivo = Archivo({
   variable: "--font-archivo",
   subsets: ["latin"],
   axes: ["wdth"],
 });
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
+const bodoni = Bodoni_Moda({
+  variable: "--font-bodoni",
   subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
+  style: ["italic"],
+  axes: ["opsz"],
+});
+
+const martian = Martian_Mono({
+  variable: "--font-martian",
+  subsets: ["latin"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
@@ -42,17 +35,25 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050505",
-  colorScheme: "dark",
+  themeColor: "#e1d9ce",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${archivo.variable} ${instrumentSerif.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${archivo.variable} ${bodoni.variable} ${martian.variable} h-full antialiased`}
     >
-      <body className="bg-void text-chalk min-h-full">{children}</body>
+      <body className="bg-void text-chalk min-h-full">
+        {children}
+        {/* Without scripts nobody can click the computer: show the photo and open the site, with
+            everything that would have animated in already there. */}
+        <noscript>
+          <style>{`[data-shown],[data-shown] *,[data-behind] :is([style*="opacity:0"],[style*="translateY("],[style*="scaleX(0"],[style*="clip-path"]){opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}[data-behind]{height:auto!important;visibility:visible!important;content-visibility:visible!important}[data-ring]{display:none!important}[data-list-of-projects]{display:block!important}`}</style>
+        </noscript>
+      </body>
     </html>
   );
 }

@@ -1,11 +1,15 @@
 "use client";
 
+import { useIntroReady } from "./intro-context";
+
 /**
  * Film grain over the entire document, not just the hero, so the lower
  * sections don't fall back to flat black. Sits above the content but below
- * the nav, and never takes a pointer event.
+ * the nav, and never takes a pointer event. The desk does without: it is a
+ * photo already, and blending the grain into it would slow down the camera.
  */
 export function GlobalTexture() {
+  if (!useIntroReady()) return null;
   return (
     <div
       aria-hidden
