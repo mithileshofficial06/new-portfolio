@@ -1,0 +1,555 @@
+/* The projects. The ring itself is drawn by ring.ts on the canvas; this is the text around it, which
+   follows the ring's acts: wait, build, dawn, flight, open. */
+
+.work {
+  --nav: 56px;
+  --pad: 1.5rem;
+  --soft: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  z-index: 1;
+  background: var(--color-void);
+  color: var(--color-chalk);
+}
+
+/* A phone's address bar comes and goes. The picture fills the window without it, and the text stands
+   clear of it. */
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: clip;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+/* ---------- the title: first a headline, then a word in the menu ---------- */
+
+.title {
+  position: absolute;
+  top: calc(var(--nav) + clamp(0.75rem, 3svh, 2rem));
+  left: var(--pad);
+  font-family: var(--font-archivo);
+  font-size: clamp(3.4rem, 9.4vw, 8.75rem);
+  font-stretch: 92%;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  transform-origin: 0 0;
+  transition: transform 1.35s cubic-bezier(0.6, 0, 0.1, 1);
+  pointer-events: none;
+}
+
+.stage:is([data-act="flight"], [data-act="open"]) .title {
+  transform: translate(var(--to-x, 0), var(--to-y, 0)) scale(var(--to-size, 1));
+}
+
+.slash {
+  position: absolute;
+  right: 100%;
+  margin-right: 0.22em;
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.stage:is([data-act="flight"], [data-act="open"]) .slash {
+  opacity: 0.55;
+  transition-delay: 0.95s;
+}
+
+/* ---------- the count of the cards that lie in the ring ---------- */
+
+.count {
+  position: absolute;
+  right: var(--pad);
+  bottom: calc(100lvh - 100svh + 1.25rem);
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-family: var(--font-martian);
+  transition: opacity 0.25s 0.08s;
+  pointer-events: none;
+}
+
+.stage:is([data-act="dawn"], [data-act="flight"], [data-act="open"]) .count {
+  opacity: 0;
+}
+
+.digits {
+  display: flex;
+  font-size: clamp(4.25rem, 9vw, 8rem);
+  font-stretch: 80%;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.digit {
+  height: 1em;
+  overflow: clip;
+}
+
+.digit > span {
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+.digit > span > span {
+  display: block;
+}
+
+.of {
+  font-size: 0.8125rem;
+}
+
+/* ---------- the text below the picture ---------- */
+
+.strip {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100lvh - 100svh);
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem var(--pad) 0.75rem;
+}
+
+.captions,
+.caption {
+  display: grid;
+}
+
+/* All of them share the same place. Only the one that comes and the one that leaves can be seen. */
+.caption {
+  grid-area: 1 / 1;
+  align-content: start;
+}
+
+.caption:not([data-place]) {
+  visibility: hidden;
+}
+
+.caption > * {
+  align-self: start;
+}
+
+.caption > * > span {
+  display: block;
+}
+
+/* Every line comes up from behind its own lower edge. The hidden ones do without: these are layers, and
+   a phone would have to go through all 128 of them at every touch. */
+.caption[data-place] > * {
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+}
+
+.caption[data-place] > * > span {
+  transform: translateY(130%);
+}
+
+.stage[data-act="open"] .caption[data-place="front"] > * > span {
+  animation: rise 0.85s calc(var(--wait, 0s) + var(--after, 0s)) var(--soft) both;
+}
+
+/* The very first text has to wait for the paper that it stands on. */
+.caption[data-first="true"] {
+  --wait: 0.46s;
+}
+
+.caption > :nth-child(2) {
+  --after: 0.05s;
+}
+
+.caption > :nth-child(3) {
+  --after: 0.09s;
+}
+
+.caption > :nth-child(4) {
+  --after: 0.13s;
+}
+
+/* The last one leaves at the same pace, so that the two never touch. */
+.stage[data-act="open"] .caption[data-place="leaving"] > * > span {
+  animation: leave 0.85s var(--after, 0s) var(--soft) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(130%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes leave {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(-130%);
+  }
+}
+
+.name {
+  font-family: var(--font-archivo);
+  font-size: clamp(1.9rem, 2.9vw, 2.9rem);
+  font-stretch: 92%;
+  font-weight: 850;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.kind {
+  margin-top: 0.45rem;
+  font-family: var(--font-martian);
+  font-size: 0.6875rem;
+  font-stretch: 75%;
+  line-height: 1.5;
+  color: var(--color-ash);
+}
+
+.at::before {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-inline: 0.7em;
+  background: var(--color-ember);
+  vertical-align: 0.1em;
+}
+
+.line {
+  margin-top: 0.6rem;
+  font-size: clamp(1rem, 4.7vw, 1.125rem);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+
+/* The picture ends where the text begins, so the text must not grow and shrink with every project. */
+.caption .line > span {
+  min-height: calc(3 * 1.32em);
+}
+
+.links {
+  margin-top: 0.9rem;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-right: 0.6rem;
+  padding: 0.65rem 0.9rem 0.65rem 1.05rem;
+  border: 1px solid var(--color-chalk);
+  font-family: var(--font-martian);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+
+.links a:first-child:not(:last-child) {
+  background: var(--color-chalk);
+  color: var(--color-void);
+}
+
+@media (hover: hover) {
+  .links a:hover {
+    border-color: var(--color-ember);
+    background: var(--color-ember);
+    color: var(--color-void);
+  }
+}
+
+.icon {
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.links .icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  opacity: 0;
+}
+
+.stage[data-act="open"] .controls {
+  opacity: 1;
+  transition: opacity 0.6s 0.35s;
+}
+
+.place {
+  margin-right: auto;
+  font-family: var(--font-martian);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.place span {
+  color: var(--color-ash);
+}
+
+.controls button {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: color 0.25s;
+}
+
+.controls button:hover {
+  color: var(--color-ember);
+}
+
+.controls .asList {
+  margin-left: 0.5rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--color-line);
+  font-family: var(--font-martian);
+  font-size: 0.75rem;
+}
+
+.work :is(a, button):focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
+}
+
+@media (min-width: 48rem), (orientation: landscape) and (max-height: 30rem) {
+  .work {
+    --pad: 2.5rem;
+  }
+
+  /* The controls stand in the lower right corner of the text. */
+  .captions,
+  .controls {
+    grid-area: 1 / 1;
+  }
+
+  .controls {
+    place-self: end;
+  }
+
+  .place {
+    margin-right: 1rem;
+  }
+
+  .kind {
+    font-size: 0.75rem;
+    font-stretch: 100%;
+  }
+
+  .caption {
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 2.5rem;
+  }
+
+  .caption .name {
+    grid-area: 1 / 1 / span 2;
+  }
+
+  .caption .kind {
+    grid-area: 1 / 2;
+    margin-top: 0.3rem;
+  }
+
+  .caption .line {
+    grid-area: 2 / 2;
+    margin-top: 0.35rem;
+    font-size: 1.25rem;
+  }
+
+  .caption .line > span {
+    min-height: calc(2 * 1.32em);
+  }
+
+  .caption .links {
+    grid-area: 3 / 1 / auto / span 2;
+    margin-top: 0.75rem;
+  }
+}
+
+/* A phone held sideways has little height, and that is for the picture. */
+@media (max-width: 47.99rem) and (orientation: landscape) and (max-height: 30rem) {
+  .work {
+    --pad: 1.5rem;
+  }
+
+  .caption {
+    grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+
+  .caption .line {
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 75rem) {
+  .caption[data-first="true"] {
+    --wait: 0.1s;
+  }
+
+  .strip {
+    min-height: 9rem;
+    padding-block: 1.25rem;
+  }
+
+  .captions,
+  .caption {
+    height: 100%;
+  }
+
+  .caption {
+    grid-template-columns: minmax(0, 24vw) minmax(0, 1fr) 19rem;
+    grid-template-rows: auto 1fr;
+  }
+
+  .caption .name {
+    font-size: clamp(2.4rem, 3.3vw, 4rem);
+    line-height: 1;
+  }
+
+  .caption .line {
+    max-width: 46rem;
+    font-size: clamp(1.3rem, 1.62vw, 1.85rem);
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+  }
+
+  .caption .links {
+    grid-area: 1 / 3 / span 2;
+    margin-top: 0;
+  }
+
+  .controls {
+    width: 19rem;
+  }
+
+  .place {
+    margin-right: auto;
+  }
+}
+
+/* ---------- the list ---------- */
+
+.list {
+  display: none;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: calc(var(--nav) + 4rem) var(--pad) 7rem;
+}
+
+.work[data-list="true"] .list {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    display: none;
+  }
+
+  .list {
+    display: block;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 2.5rem;
+}
+
+.head h2 {
+  font-size: clamp(3.4rem, 9.4vw, 8.75rem);
+  font-stretch: 92%;
+  font-weight: 850;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+
+.asRing {
+  padding: 0.65rem 1.05rem;
+  border: 1px solid var(--color-chalk);
+  font-family: var(--font-martian);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.asRing:hover {
+  background: var(--color-chalk);
+  color: var(--color-void);
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  column-gap: 1.25rem;
+  align-content: start;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.list img {
+  grid-row: 1 / span 5;
+  width: 100%;
+  height: auto;
+}
+
+.list li > :not(img) {
+  grid-column: 2;
+}
+
+@media (min-width: 64rem) {
+  .list li {
+    grid-template-columns: 6.5rem minmax(0, 20rem) minmax(0, 1fr) auto;
+    column-gap: 2.5rem;
+    align-items: center;
+  }
+
+  .list img {
+    grid-row: 1 / span 2;
+  }
+
+  .list .name {
+    align-self: end;
+  }
+
+  .list .kind {
+    grid-column: 2;
+    align-self: start;
+  }
+
+  .list .line {
+    grid-area: 1 / 3 / span 2;
+    max-width: 34rem;
+    margin-top: 0;
+  }
+
+  .list .links {
+    grid-area: 1 / 4 / span 2;
+    margin-top: 0;
+  }
+}

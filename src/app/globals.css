@@ -83,6 +83,16 @@ header[data-door="ready"] .drum-core {
   }
 }
 
+/* Where the ring of projects fills the window, its picture also paints what is behind the menu. The
+   change shows nothing: both are paper at that moment. */
+[data-sky] [data-bar] {
+  transition: none;
+}
+
+[data-sky="on"] [data-bar] {
+  background: none;
+}
+
 body {
   background: var(--color-void);
   color: var(--color-chalk);

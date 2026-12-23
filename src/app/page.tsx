@@ -2,6 +2,7 @@ import { About } from "@/components/about";
 import { DeskHero } from "@/components/desk-hero";
 import { Behind, Entry } from "@/components/entry";
 import { Nav } from "@/components/nav";
+import { ProjectRing } from "@/components/project-ring";
 import { ScrollProgress, SmoothScroll } from "@/components/smooth-scroll";
 
 export default function Home() {
@@ -14,6 +15,7 @@ export default function Home() {
         <DeskHero />
         <Behind>
           <About />
+          <ProjectRing />
         </Behind>
       </main>
     </Entry>
