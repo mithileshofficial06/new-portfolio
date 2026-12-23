@@ -1,4 +1,4 @@
-import { About } from "@/components/about";
+import { AboutCrowd } from "@/components/about-crowd";
 import { DeskHero } from "@/components/desk-hero";
 import { Behind, Entry } from "@/components/entry";
 import { Nav } from "@/components/nav";
@@ -14,7 +14,7 @@ export default function Home() {
       <main>
         <DeskHero />
         <Behind>
-          <About />
+          <AboutCrowd />
           <ProjectRing />
         </Behind>
       </main>
