@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
-@theme inline {
-  /* Monochrome scale — the entire palette. */
-  --color-void: #050505;
-  --color-pit: #0a0a0b;
-  --color-coal: #121214;
-  --color-line: #1e1e21;
-  --color-line-soft: #141416;
-  --color-ash: #77777f;
-  --color-smoke: #a0a0a8;
-  --color-chalk: #fafafa;
+@theme {
+  /* Ink on paper. The names come from the dark version of the site: void is
+     still the page and chalk the text, so that the sections that have not been
+     redone yet still get colours that belong together. */
+  --color-void: #f3f1ec;
+  --color-pit: #ebe8e1;
+  --color-coal: #e3dfd6;
+  --color-line: #cbc6bb;
+  --color-line-soft: #dedad1;
+  --color-ash: #5c554b;
+  --color-smoke: #3f3a33;
+  --color-chalk: #121212;
+  --color-ember: #e2401c;
+}
 
+@theme inline {
   --font-display: var(--font-archivo), "Arial Black", sans-serif;
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
+  --font-serif: var(--font-bodoni), Georgia, serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * {
@@ -30,6 +35,62 @@
 html {
   scroll-behavior: smooth;
   background: var(--color-void);
+}
+
+/* Everything below the first screen waits until the visitor is inside the
+   computer: not even laid out at first, so that the opening starts sooner, then
+   laid out while the visitor looks at the desk, so that going in costs nothing. */
+[data-behind]:not([data-behind="open"]) {
+  height: 0;
+  overflow: clip;
+  visibility: hidden;
+}
+
+[data-behind="shut"] {
+  content-visibility: hidden;
+}
+
+/* Nothing that nobody sees has to move. (So far nothing behind the desk moves by itself. If something
+   does one day, name it here: a rule for everything back there makes going in slow.) */
+header[data-door="shut"] .drum-core {
+  animation-play-state: paused !important;
+}
+
+/* While the visitor looks at the desk, the menu comes in once, too faintly to be seen. The graphics
+   card has to be prepared for its turning letters, and that would hold up everything when it does. */
+header[data-door="ready"] {
+  animation: slip-in 1.2s linear;
+}
+
+header[data-door="ready"] .drum-core {
+  animation: turn-once 0.9s linear 0.3s;
+}
+
+@keyframes slip-in {
+  from {
+    opacity: 0.002;
+    transform: translateY(-60%);
+  }
+  to {
+    opacity: 0.002;
+    transform: none;
+  }
+}
+
+@keyframes turn-once {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+
+/* Where the ring of projects fills the window, its picture also paints what is behind the menu. The
+   change shows nothing: both are paper at that moment. */
+[data-sky] [data-bar] {
+  transition: none;
+}
+
+[data-sky="on"] [data-bar] {
+  background: none;
 }
 
 body {
@@ -53,8 +114,7 @@ body {
   background: var(--color-void);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-line);
-  border-radius: 99px;
+  background: #b9b4a9;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-ash);
@@ -63,10 +123,10 @@ body {
 /* ---------- utilities ---------- */
 
 @utility label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-family: var(--font-martian);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
   color: var(--color-ash);
 }
 

@@ -74,7 +74,7 @@ export function MobileMenu() {
                       <motion.a
                         href={link.href}
                         onClick={() => setOpen(false)}
-                        className="text-chalk block py-2 text-[clamp(2.5rem,13vw,4.5rem)] leading-[1.05] font-extralight tracking-[-0.06em] uppercase"
+                        className="text-chalk font-display block py-1 text-[clamp(3rem,17vw,6rem)] leading-none font-[850] tracking-[-0.045em] [font-stretch:92%]"
                         initial={{ y: "110%" }}
                         animate={{ y: "0%" }}
                         exit={{ y: "110%" }}

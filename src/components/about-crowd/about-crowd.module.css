@@ -1,0 +1,400 @@
+/* About: the crowd. engine/ draws the picture on a canvas; this is what lies over it, and the stills
+   for whoever does not get the film. Upright windows (4/5 and narrower, the same limit as `tall` in
+   engine/film.js) have the words above and the picture in the middle. */
+
+.about {
+  --paper: var(--color-void, #f3f1ec);
+  --ink: var(--color-chalk, #121212);
+  --smoke: var(--color-smoke, #3f3a33);
+  --ember: var(--color-ember, #e2401c);
+  --soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --pad: 1.5rem;
+  position: relative;
+  z-index: 1;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-archivo), "Arial Black", sans-serif;
+}
+
+@media (min-width: 48rem) {
+  .about {
+    --pad: 2.5rem;
+  }
+}
+
+/* ---------- the film ---------- */
+
+.film {
+  position: relative;
+}
+
+/* As high as the window without the bars of a phone's browser, so that nothing jumps when they slide
+   away. --nav is the height of the menu, and engine/main.js reads it: everything is framed below. */
+.stage {
+  --nav: 56px;
+  --bar: calc(100lvh - 100svh);
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: clip;
+  cursor: default;
+}
+
+/* The menu is a strip of paper. The crowd fades out before it gets there: from 56 of 96 pixels on. The
+   fade is a small picture, because a gradient makes Chrome stop for 0.3 seconds when it is first seen;
+   and the picture is repeated, not stretched, because Chrome draws a stretched one far too coarsely. */
+.stage::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: calc(var(--nav) + 2.5rem);
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAABgCAYAAAAgqDO8AAAAYklEQVR42u3XSwqAMAwE0FF6/5O6EcG2flpv0FkMSMTJ+pEPaReZtnXpGMQMEgYGBgYGBv8BCUBj4GTgkEFloHwB0ClyALAHyJAD7KLKj/aFf6H3oDd5ySVohlsGTQbD8+EBzU8r4A+HEOEAAAAASUVORK5CYII=") 0 0 / auto 100% repeat-x;
+  pointer-events: none;
+}
+
+.picture canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+
+.stage[data-ready="true"] .picture canvas {
+  opacity: 1;
+}
+
+/* A still that stands in until the film is ready. */
+.standIn img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 50%;
+  animation: appear 0.7s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the words ---------- */
+
+.words {
+  position: absolute;
+  z-index: 2;
+  left: var(--pad);
+  visibility: hidden;
+  transition: visibility 0s 0.5s;
+  pointer-events: none;
+}
+
+.words[data-on="true"] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.low {
+  bottom: calc(clamp(2rem, 8svh, 5rem) + var(--bar));
+}
+
+.left {
+  top: calc(var(--nav) + 7svh);
+}
+
+.high {
+  top: calc(var(--nav) + 3.5svh);
+}
+
+.hello {
+  bottom: calc(clamp(2rem, 9svh, 5.5rem) + var(--bar));
+}
+
+.beside {
+  right: var(--pad);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.headline {
+  font-size: clamp(2.1rem, min(5vw, 9.4svh), 5.6rem);
+  font-stretch: 90%;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.high .headline {
+  font-size: clamp(2rem, min(4.5vw, 8svh), 5rem);
+}
+
+.hello .headline {
+  font-size: clamp(1.6rem, min(3vw, 5.6svh), 3.2rem);
+  font-stretch: 92%;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.headline em {
+  font-family: var(--font-bodoni), Georgia, serif;
+  font-size: 1.06em;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: var(--ember);
+}
+
+/* Each line comes up from below its own edge. */
+.line {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.03em;
+  padding-bottom: 0.17em;
+  margin-bottom: -0.17em;
+}
+
+.line > * {
+  display: inline-block;
+  text-wrap: balance;
+  transform: translateY(122%) rotate(4deg);
+  transform-origin: 0 100%;
+  transition: transform 0.42s cubic-bezier(0.6, 0, 0.9, 0.4);
+  will-change: transform;
+}
+
+.words[data-on="true"] .line > * {
+  transform: none;
+  transition: transform 1.1s var(--soft) 0.12s;
+}
+
+.words[data-on="true"] .line:nth-child(2) > * {
+  transition-delay: 0.21s;
+}
+
+.words[data-on="true"] .line:nth-child(3) > * {
+  transition-delay: 0.3s;
+}
+
+/* Only its colour fades: the first fade by opacity makes the browser stop for a moment. */
+.small {
+  max-width: 23rem;
+  margin-top: 1.3rem;
+  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  line-height: 1.45;
+  text-wrap: balance;
+  color: rgb(63 58 51 / 0);
+  transform: translateZ(0);
+  transition: color 0.3s;
+}
+
+.words[data-on="true"] .small {
+  color: var(--smoke);
+  transition: color 0.9s 0.7s;
+}
+
+.beside .small {
+  margin: 0 0 0.35em;
+}
+
+/* ---------- the flags ---------- */
+
+.tag {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+
+.film .tag {
+  will-change: transform;
+}
+
+.tag[data-on="true"] {
+  opacity: 1;
+}
+
+.tag b {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  padding: 0.42em 0.6em 0.48em;
+  font:
+    500 0.75rem/1 var(--font-martian),
+    ui-monospace,
+    monospace;
+  white-space: nowrap;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+.tag::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 20px;
+  background: currentColor;
+}
+
+.me {
+  color: var(--ember);
+}
+
+.me b {
+  background: var(--ember);
+  color: #fff;
+}
+
+/* On the red dot. */
+.me[data-flip="true"] {
+  color: var(--paper);
+}
+
+.me[data-flip="true"] b {
+  background: var(--paper);
+  color: var(--ember);
+}
+
+.you {
+  color: var(--ink);
+}
+
+.you b {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---------- the same in stills ---------- */
+
+.title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: clip;
+  clip-path: inset(50%);
+}
+
+/* While there is a film, screen readers get the words from here, and nobody loads the stills. */
+.about[data-show="film"] .tale {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: clip;
+  clip-path: inset(50%);
+}
+
+.about[data-show="film"] .scene {
+  display: none;
+}
+
+.tale {
+  --nav: 0px;
+  --bar: 0px;
+  padding-block: 4rem 2rem;
+}
+
+.part {
+  position: relative;
+  aspect-ratio: 2;
+  margin-bottom: 4vw;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Where the frame cuts through the crowd, it fades into the paper. */
+.scene[data-fades] .still {
+  display: block;
+  mask-image: linear-gradient(transparent, #000 5%, #000 96%, transparent);
+}
+
+.scene[data-fades="far"] .still {
+  mask-image: linear-gradient(transparent, #000 7%, #000 84%, transparent);
+}
+
+.scene .tag {
+  top: var(--y);
+  left: var(--x);
+}
+
+/* ---------- upright ---------- */
+
+@media (max-aspect-ratio: 4/5) {
+  .low,
+  .left,
+  .high,
+  .hello {
+    top: 84px;
+    right: var(--pad);
+    bottom: auto;
+  }
+
+  .headline,
+  .high .headline {
+    font-size: clamp(2rem, 10.4vw, 4.4rem);
+  }
+
+  .hello .headline {
+    font-size: clamp(1.7rem, 8vw, 3.4rem);
+  }
+
+  .beside {
+    display: block;
+  }
+
+  .small,
+  .beside .small {
+    margin-top: 0.9rem;
+    font-size: 1rem;
+  }
+
+  .standIn img {
+    top: var(--top);
+    height: var(--share);
+    object-position: 50% 0;
+  }
+
+  .part {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2.5rem;
+    aspect-ratio: auto;
+    margin-bottom: 5.5rem;
+  }
+
+  .tale .words {
+    position: static;
+    padding-inline: var(--pad);
+  }
+
+  .scene {
+    position: relative;
+    inset: auto;
+  }
+
+  .scene .tag {
+    top: var(--tall-y);
+    left: var(--tall-x);
+  }
+}

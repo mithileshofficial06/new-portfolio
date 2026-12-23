@@ -23,29 +23,32 @@ export const SOCIALS = [
   { label: "Email", href: `mailto:${PROFILE.email}` },
 ];
 
+/** In the order of the page. Toolkit, Credentials and Contact come back with their new sections. */
 export const NAV_LINKS = [
-  { label: "Work", href: "#work" },
   { label: "About", href: "#about" },
-  { label: "Toolkit", href: "#stack" },
-  { label: "Credentials", href: "#credentials" },
-  { label: "Contact", href: "#contact" },
+  { label: "Projects", href: "#work" },
 ];
 
-/**
- * The statement that opens the About section. Kept as one string and left to
- * wrap on its own — hard-coded line breaks re-wrapped at real widths and left
- * an orphan on every line.
- */
-export const ABOUT_STATEMENT =
-  "I can take a system from a blank repo to deployed and under real load. I'm most useful in the part in the middle — where correctness stops being obvious.";
+/** The statement that opens the About section, and the turn it ends on. */
+export const ABOUT_STATEMENT = [
+  "I can take a system from a blank repo to deployed and under real load. I'm most useful in the part in the middle,",
+  "where correctness stops being obvious.",
+];
 
 export const ABOUT_BODY = [
   "I'm a computer science undergraduate at LICET, Chennai. I work across TypeScript, Python, Postgres and Solidity, and I'm comfortable anywhere in the stack — interface, API, queue, schema, contract. I'd rather own a system end to end than hold one layer of it well.",
   "What I'm actually good at is the unglamorous middle: making a pipeline safe to run twice, keeping the logic that decides something small enough to test, and knowing which half of a problem a model should be nowhere near. I learn a domain before I model it.",
 ];
 
+export const ABOUT_FACTS = [
+  { term: "Based in", value: PROFILE.location },
+  { term: "Studying", value: "Computer Science Engineering, LICET" },
+  { term: "Graduating", value: "2028" },
+  { term: "Open to", value: "Projects" },
+];
+
 export const STATS = [
-  { value: 36, suffix: "", label: "Public repositories" },
+  { value: 33, suffix: "", label: "Public repositories" },
   { value: 6, suffix: "", label: "Featured builds" },
   { value: 6, suffix: "", label: "Hackathon entries" },
   { value: 2028, suffix: "", label: "Graduating", plain: true },

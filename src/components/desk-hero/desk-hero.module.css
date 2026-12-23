@@ -1,0 +1,812 @@
+/*
+ * The desk.
+ *
+ * Everything is laid out in photo pixels. The photos were shot at 1920x1080,
+ * with more studio added at the sides, and --u is one of those pixels on screen.
+ * The pieces have their place in the photo, the name stands on the table, the
+ * site sits on the monitor and the clip lines up with both stills, because they
+ * all share this one unit.
+ *
+ * Back to front: own view, clip, the page inside the computer, the side view.
+ */
+
+.top {
+  position: relative;
+
+  --screen: max(100svh, 18rem);
+}
+
+.stage {
+  container-type: size;
+  position: relative;
+  height: var(--screen);
+  overflow: hidden;
+  background: var(--wall);
+  color: var(--ink);
+
+  --wall: #e1d9ce;
+  --ink: #121212;
+  --accent: #e2401c;
+  --paper: #f3f1ec;
+
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --margin: 1.5rem;
+
+  /* When the opening shot has come to rest, see shot.ts. */
+  --landed: 3.1s;
+}
+
+/* Once inside, the desk stays where it is and the page slides over it. */
+.top[data-phase="inside"] {
+  height: calc(2 * var(--screen));
+  margin-bottom: calc(-1 * var(--screen));
+}
+
+.stage[data-phase="inside"] {
+  position: sticky;
+  top: 0;
+}
+
+.room {
+  position: absolute;
+  inset: 0;
+
+  /* As large as fits, then wider windows use up the extra studio at the sides,
+     and only past 2.13:1 does anything get cropped (mostly the floor). */
+  --u: max(min(100cqw / 1920, 100cqh / 1080), 100cqw / 2304);
+  --left: calc((100cqw - 1920 * var(--u)) / 2);
+  --left-own: var(--left);
+  /* In the photo I sit left of the middle. The side view moves over by this
+     much, so that I am in the middle of the window. */
+  --left-side: calc(var(--left) + 160 * var(--u));
+  --spare: calc(100cqh - 1080 * var(--u));
+  --top: max(var(--spare), var(--spare) * 0.12);
+  --top-own: var(--top);
+
+  /* Where the picture leans in from: the back of the monitor. */
+  --lean-x: calc(var(--left-side) + 226 * var(--u));
+  --lean-y: calc(var(--top) + 336 * var(--u));
+}
+
+@media (min-width: 48rem) {
+  .stage {
+    --margin: 2.5rem;
+  }
+}
+
+/* ---------- the photos and the clip ---------- */
+
+.plate {
+  position: absolute;
+  top: var(--top);
+  left: calc(var(--left) - 192 * var(--u));
+  width: calc(2304 * var(--u));
+  height: calc(1080 * var(--u));
+}
+
+/* The side view has twice the extra studio on its left, for the move above. */
+.side {
+  left: calc(var(--left-side) - 384 * var(--u));
+  width: calc(2496 * var(--u));
+}
+
+.plate img,
+.plate video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+/* On taller windows the wall carries on above the photo. The photo's top edge
+   melts into it, so there is no line where one becomes the other. */
+@container (max-aspect-ratio: 177/100) {
+  .plate img,
+  .plate video {
+    mask-image: linear-gradient(to bottom, transparent, #000 4%);
+  }
+}
+
+.own,
+.seat {
+  z-index: 1;
+  top: var(--top-own);
+  left: calc(var(--left-own) - 192 * var(--u));
+  transform-origin: 0 0;
+}
+
+/* The wall above this photo is lit unevenly, so it carries on in the colours
+   measured along the photo's top edge. Only taller windows show any of it. */
+.own::before {
+  content: "";
+  display: none;
+  position: absolute;
+  z-index: -1;
+  inset: -110cqh 0 90%;
+  background: linear-gradient(
+    to right,
+    #e3ded5,
+    #e0dbd1 12.5%,
+    #e8e1d7 25%,
+    #ece4da 37.5%,
+    #eee7de 50%,
+    #ede5dc 62.5%,
+    #ebe3da 75%,
+    #e5dfd5 87.5%,
+    #e5dfd7
+  );
+}
+
+@container (max-aspect-ratio: 177/100) {
+  .own::before {
+    display: block;
+  }
+}
+
+/* On upright windows the clip does not cover all of this at first, so it waits
+   until the camera has come close and the clip fills the window. */
+.stage[data-phase="swing"] .own {
+  animation: unseen 1.7s step-end;
+}
+
+@keyframes unseen {
+  from {
+    opacity: 0.002;
+  }
+}
+
+.clip {
+  z-index: 2;
+  transform-origin: 0 0;
+}
+
+/* The same point on screen as .lean's origin, so the clip can take over from a
+   picture that is leaned in. */
+.clip video {
+  transform-origin: calc(var(--lean-x) - var(--left-side) + 384 * var(--u))
+    calc(var(--lean-y) - var(--top));
+}
+
+/* This hides nothing. It keeps the browser from moving the video to a hardware
+   layer of its own, which on Windows stops everything for a fifth of a second
+   mid-swing and can draw the clip in other colours than the photos. The second
+   point is there because a plain rectangle would not count. (A mask works too,
+   but preparing the graphics card for one takes over half a second.) */
+@container (min-aspect-ratio: 177/100) {
+  .clip video {
+    clip-path: polygon(0 0, 50% 0.02px, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* What comes after the click is drawn once beforehand, too faintly to be seen,
+   so that the browser has it ready. It waits until the sign has come up. */
+.stage[data-phase="desk"] :is(.own, .clip, .aperture) {
+  z-index: 5;
+  opacity: 0.002;
+  pointer-events: none;
+  animation: later 0.7s step-end;
+}
+
+@keyframes later {
+  from {
+    visibility: hidden;
+  }
+}
+
+.stage[data-phase="own"][data-clip="done"] .clip,
+.stage[data-phase="dive"] .clip {
+  visibility: hidden;
+}
+
+/* The glass of the monitor, in the own view. */
+.glass {
+  position: absolute;
+  left: 30.599%;
+  top: 6.204%;
+  width: 38.759%;
+  height: 40.88%;
+}
+
+/* ---------- the side view, and how it comes together ---------- */
+
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+.lean {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--lean-x) var(--lean-y);
+  transition: transform 900ms var(--settle);
+}
+
+.stage[data-over="true"][data-phase="desk"] .lean {
+  transform: scale(1.014);
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+}
+
+.photo::before {
+  content: "";
+  position: absolute;
+  inset: -120%;
+  background: var(--wall);
+}
+
+/* The clip starts on the same picture, so the photo can simply step aside. */
+.stage[data-phase="swing"][data-clip="playing"] .photo,
+.stage[data-gone="true"] .scene {
+  visibility: hidden;
+}
+
+.piece {
+  position: absolute;
+  left: calc(var(--left-side) + var(--x) * var(--u));
+  top: calc(var(--top) + var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  max-width: none;
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+
+/* On the empty studio everything is already drawn in its place, too faintly to
+   be seen. See calm() in index.tsx. (At 0.002 the
+   browser still draws it all, but no pixel changes. Twice as much leaves a
+   shadow of me on the wall.) */
+.stage[data-phase="empty"] :is(.piece, .whole, .column, .hint) {
+  opacity: 0.002;
+}
+
+.stage:is([data-phase="empty"], [data-phase="build"]) .piece {
+  visibility: visible;
+  will-change: transform;
+}
+
+/* The layers stay as they are when the pieces have landed: taking them apart
+   would cost a moment just as the sign comes up. */
+.stage:is([data-phase="empty"], [data-phase="build"], [data-phase="desk"]) .whole {
+  will-change: opacity;
+}
+
+.stage:is([data-phase="empty"], [data-phase="build"], [data-phase="desk"]) .lean {
+  will-change: transform;
+}
+
+/* The words come from far larger than they end up. After the shot this has to go,
+   or the browser would keep the large drawing and shrink it, which breaks up the
+   thin strokes. */
+.stage:is([data-phase="empty"], [data-phase="build"]) .scene .type {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* And during the shot the browser draws them larger the less room they take, so
+   this makes them take the whole window. It cannot be seen. */
+.stage:is([data-phase="empty"], [data-phase="build"]) .scene .type::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.002);
+}
+
+/* Only there for the close-up: at the end of the shot these are gone. */
+.piece[data-goes] {
+  opacity: 0;
+}
+
+.stage:is([data-phase="empty"], [data-phase="build"]) .lean {
+  transition: none;
+}
+
+/* The studio clears, and there is the mug. */
+.photo::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: var(--wall);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage[data-phase="build"] .photo::after {
+  animation: clear 0.7s cubic-bezier(0.3, 0, 0.6, 1) both;
+}
+
+@keyframes clear {
+  from {
+    opacity: 1;
+  }
+}
+
+/* The photo, with its shadows, takes over from the pieces. It lies on top of
+   them for this, because nothing in it is see-through. */
+.stage[data-phase="build"] .whole {
+  z-index: 1;
+  animation: show 0.3s linear var(--landed) both;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the words ---------- */
+
+.type {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.name {
+  pointer-events: auto;
+}
+
+/* The column right of the chair. Its foot is the table. One size sets all
+   three lines: --n is the name's, which ends at the margin at the latest (5.7
+   is the width of the whole name in ems). */
+.column {
+  position: absolute;
+  left: calc(var(--left-side) + 1172 * var(--u));
+  right: var(--margin);
+  bottom: calc(100cqh - var(--top) - 499 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  --n: min(
+    calc(124 * var(--u)),
+    calc((100cqw - var(--left-side) - 1172 * var(--u) - var(--margin)) / 5.7)
+  );
+}
+
+.available {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  font-family: var(--font-martian);
+  font-size: max(0.75rem, calc(0.115 * var(--n)));
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+
+.available::before {
+  content: "";
+  width: 0.7em;
+  height: 0.7em;
+  background: var(--accent);
+  animation: blink 2.4s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-top: calc(0.24 * var(--n));
+  line-height: 1;
+}
+
+.developer {
+  flex-basis: 100%;
+  font-family: var(--font-martian);
+  font-size: calc(0.5 * var(--n));
+  font-stretch: 75%;
+  font-weight: 300;
+  letter-spacing: -0.06em;
+}
+
+.and {
+  margin-left: calc(0.28 * var(--n));
+  font-family: var(--font-bodoni);
+  font-size: calc(0.9 * var(--n));
+  font-style: italic;
+  color: var(--accent);
+}
+
+.designer {
+  margin-left: calc(0.14 * var(--n));
+  font-family: var(--font-bodoni);
+  font-size: var(--n);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+/* Archivo's baseline sits 0.834em down a one-em line, so the row is dropped by
+   the rest to put the letters' feet, not their box, on the table. */
+.name {
+  margin: calc(0.16 * var(--n)) 0 -0.166em;
+  font-family: var(--font-archivo);
+  font-size: var(--n);
+  font-stretch: 92%;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.letter {
+  display: inline-block;
+}
+
+.gap {
+  display: inline-block;
+  width: 0.2em;
+}
+
+/* When the camera turns, they stay behind on the wall. Leaving is an animation
+   too: a transition would not start on what the arrival still holds. */
+.stage[data-phase="swing"] .scene .column {
+  animation: stay-behind 0.4s cubic-bezier(0.4, 0, 0.8, 0.6) forwards;
+}
+
+@keyframes stay-behind {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(6cqw);
+    opacity: 0;
+  }
+}
+
+/* ---------- the computer you click ---------- */
+
+.computer,
+.screen {
+  position: absolute;
+  cursor: pointer;
+}
+
+.computer {
+  z-index: 3;
+  left: calc(var(--left-side) + 82 * var(--u));
+  top: calc(var(--top) + 158 * var(--u));
+  width: calc(292 * var(--u));
+  height: calc(344 * var(--u));
+}
+
+.stage:is([data-phase="empty"], [data-phase="build"]) .computer {
+  pointer-events: none;
+}
+
+/* A sign on a line that runs down to the monitor. */
+.hint {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 14 * var(--u));
+  display: block;
+  font-family: var(--font-martian);
+  font-size: max(0.8125rem, calc(16 * var(--u)));
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hint::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 2.2em;
+  width: 1px;
+  height: calc(44 * var(--u));
+  background: var(--ink);
+  transform-origin: top;
+  animation: drop 2.8s var(--settle) infinite;
+}
+
+@keyframes drop {
+  0% {
+    transform: scaleY(0);
+  }
+  40%,
+  82% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+.label {
+  display: block;
+  padding: 1.05em 1.3em;
+  background: var(--ink);
+  color: var(--paper);
+  transition: background-color 250ms;
+}
+
+:is(.computer, .screen):is(:hover, :focus-visible) .label {
+  background: var(--accent);
+}
+
+:is(.computer, .screen):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .mouse {
+    display: none;
+  }
+  .touch {
+    display: inline;
+  }
+}
+
+.stage:is([data-phase="build"], [data-phase="desk"]) .hint {
+  animation: rise 0.9s var(--settle) both;
+  animation-delay: calc(var(--landed) - 0.15s);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(1em);
+    opacity: 0;
+  }
+}
+
+.stage[data-phase="swing"] .hint {
+  animation: leave 220ms linear forwards;
+}
+
+@keyframes leave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The second time you click it from my seat: the whole monitor, with the sign on
+   the free wall beside it. */
+.seat {
+  z-index: 6;
+  visibility: hidden;
+}
+
+.stage:is([data-phase="own"], [data-phase="dive"]) .seat {
+  visibility: visible;
+}
+
+.screen {
+  left: 29.6%;
+  top: 4.3%;
+  width: 40.8%;
+  height: 52.5%;
+}
+
+.again {
+  top: 40%;
+  bottom: auto;
+  left: calc(100% + 52 * var(--u));
+}
+
+.again::after {
+  top: 50%;
+  right: 100%;
+  left: auto;
+  width: calc(44 * var(--u));
+  height: 1px;
+  transform-origin: right;
+  animation-name: reach;
+}
+
+@keyframes reach {
+  0% {
+    transform: scaleX(0);
+  }
+  40%,
+  82% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.stage[data-phase="own"] .again {
+  animation: rise 0.9s var(--settle) 0.75s both;
+}
+
+.stage[data-phase="dive"] .again {
+  animation: leave 180ms linear forwards;
+}
+
+/* ---------- inside the computer ---------- */
+
+/* Full size, or on the monitor. Until the camera arrives there is nothing on it.
+   On the way in the glass has another shape than the page, and what is left over
+   is more of the same wall. */
+.aperture {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--wall);
+}
+
+.stage:is([data-phase="empty"], [data-phase="build"], [data-phase="swing"]) .aperture {
+  visibility: hidden;
+}
+
+/* The site wakes up on the monitor. */
+.stage[data-phase="own"] .aperture {
+  animation: show 0.6s ease-out both;
+}
+
+/* The page leaves room for the scrollbar that is still to come, so that nothing
+   moves when it does. */
+.home {
+  container-type: size;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% - var(--bar, 0px));
+  height: 100%;
+  transform-origin: 0 0;
+}
+
+.stage[data-phase="inside"] .home {
+  width: 100%;
+}
+
+/* The camera scales these up by a lot, so the graphics card does it. */
+.stage:is([data-phase="desk"], [data-phase="own"], [data-phase="dive"]) :is(.own, .home) {
+  will-change: transform;
+}
+
+.cue {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--left-side) + 1172 * var(--u));
+  bottom: max(1.5rem, 3.6cqh);
+  display: flex;
+  align-items: flex-end;
+  gap: 1em;
+  font-family: var(--font-martian);
+  font-size: max(0.75rem, calc(14 * var(--u)));
+  line-height: 1;
+}
+
+.cue::before {
+  content: "";
+  width: 1px;
+  height: 3.4em;
+  background: var(--accent);
+  transform-origin: top;
+}
+
+.stage[data-phase="inside"] .cue::before {
+  animation: drop 2.8s var(--settle) infinite;
+}
+
+.cue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+/* ---------- upright windows: phones and tablets ---------- */
+
+@container (max-aspect-ratio: 1/1) {
+  .room {
+    /* Close in on the desk: monitor to chair fills the width, so I am in the
+       middle already. */
+    --u: calc(100cqw * 1.72 / 1920);
+    --left: calc(-36 * var(--u));
+    --left-side: var(--left);
+    --left-own: calc((100cqw - 1920 * var(--u)) / 2);
+
+    /* One size sets all three lines. The photos stand at the bottom, and only
+       move down, losing some floor, when the words above need the room. */
+    --s: min(19.2cqw, 10.5cqh, 6.4rem);
+    --top: max(var(--spare), calc(8.5rem + 3cqh + 2.5 * var(--s) - 158 * var(--u)));
+    --top-own: max(var(--spare), calc(6rem - 45 * var(--u)));
+  }
+
+  /* Halfway between the top of the window and the sign, or a little above. */
+  .column {
+    position: static;
+    padding: max(
+        calc(1.75rem + 3cqh),
+        calc((var(--top) + 158 * var(--u) - 6.75rem - 2.5 * var(--s)) * 0.45)
+      )
+      var(--margin) 0;
+
+    --n: var(--s);
+  }
+
+  .roles {
+    margin-top: 0.9rem;
+  }
+
+  .and {
+    margin-left: 0;
+  }
+
+  .name {
+    margin-top: 0.16em;
+    font-size: calc(0.79 * var(--s));
+  }
+
+  .computer .hint {
+    left: calc(var(--margin) - var(--left-side) - 82 * var(--u));
+    bottom: calc(100% + 1rem);
+  }
+
+  .computer .hint::after {
+    height: calc(1rem + 24 * var(--u));
+  }
+
+  /* No room beside the monitor here, but plenty above it. */
+  .again {
+    top: auto;
+    bottom: calc(100% + 1.75rem);
+    left: 0;
+  }
+
+  .again::after {
+    top: 100%;
+    right: auto;
+    left: 2.2em;
+    width: 1px;
+    height: 1.75rem;
+    transform-origin: top;
+    animation-name: drop;
+  }
+
+  .cue {
+    left: var(--margin);
+  }
+}
+
+/* A phone held sideways: beside the monitor there is only room for two short lines. */
+@container (max-width: 47rem) and (min-aspect-ratio: 1/1) {
+  .again .label {
+    width: max-content;
+    max-width: 9.7em;
+    padding-inline: 0.9em;
+    line-height: 1.35;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
+/* The smallest phones: the sign has to stay clear of my hair. */
+@media (max-width: 22rem) {
+  .label {
+    padding-inline: 0.9em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .stage *::before,
+  .stage *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,33 +1,23 @@
-import { About } from "@/components/about";
-import { Contact } from "@/components/contact";
-import { Credentials } from "@/components/credentials";
-import { GlobalTexture } from "@/components/global-texture";
-import { Hero } from "@/components/hero";
+import { AboutCrowd } from "@/components/about-crowd";
+import { DeskHero } from "@/components/desk-hero";
+import { Behind, Entry } from "@/components/entry";
 import { Nav } from "@/components/nav";
-import { Preloader } from "@/components/preloader";
-import { Projects } from "@/components/projects";
+import { ProjectRing } from "@/components/project-ring";
 import { ScrollProgress, SmoothScroll } from "@/components/smooth-scroll";
-import { Stack } from "@/components/stack";
-import { VelocityMarquee } from "@/components/velocity-marquee";
-import { Why } from "@/components/why";
 
 export default function Home() {
   return (
-    <Preloader>
+    <Entry>
       <SmoothScroll />
       <ScrollProgress />
-      <GlobalTexture />
       <Nav />
       <main>
-        <Hero />
-        <Projects />
-        <About />
-        <VelocityMarquee />
-        <Stack />
-        <Credentials />
-        <Why />
-        <Contact />
+        <DeskHero />
+        <Behind>
+          <AboutCrowd />
+          <ProjectRing />
+        </Behind>
       </main>
-    </Preloader>
+    </Entry>
   );
 }
