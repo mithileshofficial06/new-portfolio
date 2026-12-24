@@ -50,7 +50,7 @@ export const PARTS: Part[] = [
     place: "low",
     event: true,
     lines: ["Paanai"],
-    turn: "Reddit Daily Games Hackathon",
+    turn: "Reddit Game of the Day Hackathon",
     small: "November to December 2026. A daily 3D pottery game with server-verified scores.",
     alt: "The marble circles a potter’s wheel, and a clay pot grows in the middle.",
   },

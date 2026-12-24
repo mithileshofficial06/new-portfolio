@@ -709,6 +709,30 @@
   outline-offset: 6px;
 }
 
+/* For whoever is in a hurry. It is there before the pictures are. */
+.skip {
+  position: absolute;
+  z-index: 7;
+  top: 0.75rem;
+  right: calc(var(--margin) - 0.75rem);
+  padding: 0.9rem 0.75rem;
+  font-family: var(--font-martian);
+  font-size: 0.75rem;
+  line-height: 1;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  text-underline-offset: 0.4em;
+  transition: text-decoration-color 0.25s;
+}
+
+.skip:is(:hover, :focus-visible) {
+  text-decoration-color: var(--accent);
+}
+
+.skip:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
 /* ---------- upright windows: phones and tablets ---------- */
 
 @container (max-aspect-ratio: 1/1) {
@@ -797,6 +821,10 @@
 
 /* The smallest phones: the sign has to stay clear of my hair. */
 @media (max-width: 22rem) {
+  .skip {
+    top: 0.125rem;
+  }
+
   .label {
     padding-inline: 0.9em;
   }

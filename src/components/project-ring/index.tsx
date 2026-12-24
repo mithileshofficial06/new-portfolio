@@ -166,8 +166,6 @@ function Show({ hidden, onList, onFail }: {
     setStepped(true);
     ring.current?.step(by);
   };
-  const open = act === "open";
-
   return (
     <div
       className={css.track}
@@ -193,7 +191,6 @@ function Show({ hidden, onList, onFail }: {
         <div
           ref={strip}
           className={css.strip}
-          inert={!open}
           onPointerEnter={(event) => event.pointerType === "mouse" && setReading(true)}
           onPointerLeave={() => setReading(false)}
           onFocus={(event) => event.target.matches(":focus-visible") && setReading(true)}

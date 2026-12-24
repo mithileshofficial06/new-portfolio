@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
-import { Fragment, type MouseEvent as Click, useEffect, useRef, useState } from "react";
+import { Fragment, type MouseEvent as Click, useCallback, useEffect, useRef, useState } from "react";
 
 import { PROFILE, SOCIALS } from "@/lib/content";
 
@@ -47,11 +47,15 @@ async function getReady(section: Element, canvas: HTMLCanvasElement, events: Cab
   return createCable(canvas, events, signal, pause);
 }
 
-/** The visitor is through: the mail program or a new tab opens. */
+/**
+ * The visitor is through: the mail program or a new tab opens. A browser that does not let a page open a tab
+ * (Safari, more than a second after the click, or the ones inside other apps) goes there in this one.
+ */
 function connect(line: number) {
   const { href } = LINES[line];
-  if (here(href)) location.href = href;
-  else open(href, "_blank", "noopener,noreferrer");
+  const tab = here(href) ? null : open(href, "_blank");
+  if (tab) tab.opener = null;
+  else location.href = href;
 }
 
 /** Not everybody has a mail program that opens. */
@@ -83,17 +87,25 @@ export function Contact() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const board = useRef<HTMLUListElement>(null);
   const cable = useRef<Cable>(null);
-  /** The line that opens as soon as the plug is in: only if somebody has just asked for it. */
-  const asked = useRef<number | null>(null);
+  /** Opens the line that somebody has just asked for. */
+  const timer = useRef(0);
   /** The hand has moved the plug, so what the browser takes for a click is none. */
   const dragged = useRef(false);
+
+  /**
+   * The line opens in a moment, when the plug is in. The clock starts right at the click, or when the hand lets go, and
+   * stays below a second: Safari takes a tab that opens later, or because the plug has arrived, for an advert.
+   */
+  const dial = useCallback((n: number, moment: number) => {
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(connect, moment, n);
+  }, []);
 
   useEffect(() => {
     const [way, box, picture, links] = [track.current, stage.current, canvas.current, board.current];
     if (!way || !box || !picture || !links || failed) return;
     const ending = new AbortController();
     const { signal } = ending;
-    let timer = 0;
 
     const follow = (now?: boolean) => {
       const { top, bottom, height } = way.getBoundingClientRect();
@@ -113,13 +125,7 @@ export function Contact() {
           links.style.transform = `translate(${x}px, ${y}px) scale(${size})`;
           if (arrived !== box.hasAttribute("data-arrived")) box.toggleAttribute("data-arrived", arrived);
         },
-        onSeat: (n) => {
-          setThrough(n);
-          clearTimeout(timer);
-          if (n === null) return;
-          if (asked.current === n) timer = window.setTimeout(() => connect(n), 380);
-          asked.current = null;
-        },
+        onSeat: setThrough,
         onLost: () => setFailed(true),
       },
       signal,
@@ -160,8 +166,7 @@ export function Contact() {
         dragged.current = false;
         if (event.button || !cable.current?.over(...at, event.pointerType === "touch")) return;
         from = at;
-        asked.current = null;
-        clearTimeout(timer);
+        clearTimeout(timer.current);
         box.setPointerCapture(event.pointerId);
         box.dataset.hand = "holds";
         cable.current.take(...at);
@@ -189,18 +194,18 @@ export function Contact() {
       box.dataset.hand = "";
       const n = cable.current?.drop() ?? null;
       if (n === null || event.type === "pointercancel") return;
-      if (dragged.current) asked.current = n;
+      if (dragged.current) dial(n, 600);
       else if (event.pointerType !== "mouse" || box.hasPointerCapture(event.pointerId)) connect(n);
     };
     box.addEventListener("pointerup", release, { signal });
     box.addEventListener("pointercancel", release, { signal });
     return () => {
       ending.abort();
-      clearTimeout(timer);
+      clearTimeout(timer.current);
       links.style.transform = "";
       cable.current = null;
     };
-  }, [failed, still]);
+  }, [dial, failed, still]);
 
   /** A click on a socket: the plug goes there by itself, and then the line opens. */
   const call = (n: number) => (event: Click) => {
@@ -208,7 +213,7 @@ export function Contact() {
     event.preventDefault();
     if (dragged.current) return void (dragged.current = false);
     if (through === n) return connect(n);
-    asked.current = n;
+    dial(n, still ? 380 : 800);
     cable.current.plug(n, Boolean(still));
   };
 
