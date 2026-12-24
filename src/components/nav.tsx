@@ -31,36 +31,36 @@ function LocalClock() {
   }, []);
 
   return (
-    <span className="label hidden tabular-nums lg:inline-block">Chennai {time ?? "--:--:--"}</span>
+    <span className="label hidden tabular-nums xl:inline-block">Chennai {time ?? "--:--:--"}</span>
   );
 }
 
-/** Tracks which section owns the viewport so the nav can mark it. */
-function useActiveSection() {
-  const [active, setActive] = useState<string>("");
+/** The link to the section the visitor is in, so that the menu can mark it. */
+function useActiveSection(inside: boolean) {
+  const [active, setActive] = useState("");
 
   useEffect(() => {
-    const nodes = NAV_LINKS.map((link) => document.getElementById(link.href.slice(1))).filter(
-      (node): node is HTMLElement => Boolean(node),
-    );
-    if (!nodes.length) return;
+    if (!inside) return;
 
-    // A band across the middle of the window: a section is in it, or it is not.
-    const within = new Set<string>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const { isIntersecting, target } of entries) {
-          if (isIntersecting) within.add(target.id);
-          else within.delete(target.id);
-        }
-        setActive(nodes.find((node) => within.has(node.id))?.id ?? "");
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
+    // The last section that has come up to the middle of the window. Skills begins halfway through a film that
+    // stands still on the screen: a mark without a height, and it has come when it is at the top.
+    const look = () => {
+      const here = NAV_LINKS.findLast(({ href }) => {
+        const node = document.getElementById(href.slice(1));
+        if (!node) return false;
+        return node.getBoundingClientRect().top <= innerHeight * (node.offsetHeight ? 0.5 : 0.05);
+      });
+      setActive(here?.href ?? "");
+    };
 
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
-  }, []);
+    look();
+    addEventListener("scroll", look, { passive: true });
+    addEventListener("resize", look);
+    return () => {
+      removeEventListener("scroll", look);
+      removeEventListener("resize", look);
+    };
+  }, [inside]);
 
   return active;
 }
@@ -68,7 +68,7 @@ function useActiveSection() {
 export function Nav() {
   const door = useDoor();
   const ready = door === "open";
-  const active = useActiveSection();
+  const active = useActiveSection(ready);
   const { scrollY } = useScroll();
   const [condensed, setCondensed] = useState(false);
 
@@ -100,9 +100,10 @@ export function Nav() {
           <CylinderWordmark text={PROFILE.name} />
         </a>
 
-        <nav className="hidden items-center gap-9 lg:flex">
+        {/* In the ring, "/ Projects" stands next to the name: narrow windows need the room of the clock. */}
+        <nav className="hidden items-center gap-6 lg:flex xl:gap-9">
           {NAV_LINKS.map((link) => {
-            const isActive = active === link.href.slice(1);
+            const isActive = active === link.href;
             return (
               <a
                 key={link.href}

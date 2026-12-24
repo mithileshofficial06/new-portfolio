@@ -62,7 +62,7 @@ export function MobileMenu() {
           <AnimatePresence>
             {open && (
               <motion.div
-                className="bg-void fixed inset-0 z-90 flex flex-col justify-between overflow-y-auto px-6 pt-28 pb-10 lg:hidden"
+                className="bg-void fixed inset-0 z-90 flex flex-col justify-between overflow-y-auto px-6 pt-[min(7rem,20svh)] pb-10 lg:hidden"
                 initial={{ clipPath: "inset(0% 0% 100% 0%)" }}
                 animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
                 exit={{ clipPath: "inset(0% 0% 100% 0%)" }}
@@ -74,7 +74,7 @@ export function MobileMenu() {
                       <motion.a
                         href={link.href}
                         onClick={() => setOpen(false)}
-                        className="text-chalk font-display block py-1 text-[clamp(3rem,17vw,6rem)] leading-none font-[850] tracking-[-0.045em] [font-stretch:92%]"
+                        className="text-chalk font-display block py-1 text-[clamp(2.5rem,min(15.5vw,11svh),6rem)] leading-none font-[850] tracking-[-0.045em] [font-stretch:92%]"
                         initial={{ y: "110%" }}
                         animate={{ y: "0%" }}
                         exit={{ y: "110%" }}

@@ -23,10 +23,12 @@ export const SOCIALS = [
   { label: "Email", href: `mailto:${PROFILE.email}` },
 ];
 
-/** In the order of the page. Toolkit and Credentials come back with their new sections. */
+/** Every section, in the order of the page. */
 export const NAV_LINKS = [
   { label: "About", href: "#about" },
   { label: "Projects", href: "#work" },
+  { label: "Hackathons", href: "#hackathons" },
+  { label: "Skills", href: "#skills" },
   { label: "Contact", href: "#contact" },
 ];
 

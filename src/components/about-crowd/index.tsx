@@ -28,6 +28,11 @@ export function AboutCrowd() {
 
   return (
     <section id="about" className={css.about} data-show={film ? "film" : "tale"} aria-label="About me">
+      <header className={css.name}>
+        <h2>
+          About <em>me</em>
+        </h2>
+      </header>
       {film && <Film onFail={fail} />}
       <Tale />
       {/* Without scripts there is no film, and its room must not stay empty. */}
@@ -134,7 +139,6 @@ function Film({ onFail }: { onFail: () => void }) {
 function Tale() {
   return (
     <div className={css.tale} data-crowd-tale>
-      <h2 className={css.title}>About me</h2>
       {PARTS.map((part) => (
         <div key={part.id} className={css.part}>
           <div className={css.scene} data-scene data-fades={part.fades}>

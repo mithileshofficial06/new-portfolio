@@ -22,6 +22,44 @@
   }
 }
 
+/* ---------- what this section is ---------- */
+
+/* As large as the names of the other sections: the same as .name in the marble machine. */
+.name {
+  padding: 0 var(--pad) 3svh;
+}
+
+/* Under the menu the name disappears behind the same strip of paper as the film. */
+.name::before {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: block;
+  height: 96px;
+  margin: 0 calc(-1 * var(--pad)) -96px;
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAABgCAYAAAAgqDO8AAAAYklEQVR42u3XSwqAMAwE0FF6/5O6EcG2flpv0FkMSMTJ+pEPaReZtnXpGMQMEgYGBgYGBv8BCUBj4GTgkEFloHwB0ClyALAHyJAD7KLKj/aFf6H3oDd5ySVohlsGTQbD8+EBzU8r4A+HEOEAAAAASUVORK5CYII=")
+    0 0 / auto 100% repeat-x;
+  pointer-events: none;
+}
+
+.name h2 {
+  padding-top: calc(56px + 8svh);
+  font-size: clamp(3.1rem, min(13.6vw, 27svh), 16rem);
+  font-stretch: 92%;
+  font-weight: 850;
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+}
+
+.name em {
+  font-family: var(--font-bodoni), Georgia, serif;
+  font-size: 0.94em;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: var(--ember);
+}
+
 /* ---------- the film ---------- */
 
 .film {
@@ -279,14 +317,6 @@
 
 /* ---------- the same in stills ---------- */
 
-.title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: clip;
-  clip-path: inset(50%);
-}
-
 /* While there is a film, screen readers get the words from here, and nobody loads the stills. */
 .about[data-show="film"] .tale {
   position: absolute;
@@ -348,6 +378,10 @@
     top: 84px;
     right: var(--pad);
     bottom: auto;
+  }
+
+  .name h2 {
+    font-size: clamp(3.1rem, 16.4vw, 9rem);
   }
 
   .headline,
