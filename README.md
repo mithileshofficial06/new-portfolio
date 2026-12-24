@@ -1,97 +1,55 @@
-# mithilesh-ks.portfolio
+# Mithilesh KS, portfolio
 
-Personal portfolio for **Mithilesh KS** — developer and designer, Chennai.
-Monochrome, dark, and animation-led: a Dock-style magnifying wordmark, a
-background-removed portrait, and scroll-driven reveals throughout.
+![A desk with a red computer, and the name Mithilesh KS](src/app/opengraph-image.jpg)
 
-**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Motion · Lenis
+The personal site of Mithilesh KS, developer and designer in Chennai: **[mithileshhh.vercel.app](https://mithileshhh.vercel.app)**
 
----
+It opens on a photo of a desk. Click the computer and you sit in front of it. Click again and you are inside the site.
+
+## What is on the page
+
+| Section | What it does | Code in `src/components/` |
+|---|---|---|
+| The desk | One photo and two clicks are the way in. A link to a section, such as `/#work`, skips it. | `desk-hero/` |
+| About me | Scrolling plays a film in which a crowd forms what the words say. | `about-crowd/` |
+| Projects | Sixteen cards lay themselves into a ring. Scroll, pull or step through it, or read it as a list. | `project-ring/` |
+| Hackathons & leadership | A red marble runs through one big machine, forwards and backwards with the scroll. Each stop moves the way that project works. | `marble-machine/` |
+| Skills | The machine ends in a music box. Every metal tooth is a skill, every stretch of paper a project that uses it. The sound is off until you turn it on. | `marble-machine/` |
+| Contact | A cable to plug into one of four sockets: email, LinkedIn, GitHub, résumé. | `contact-fine/` |
 
 ## Running it
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
-```
-
-```bash
+npm run dev                  # http://localhost:3000
 npm run build && npm start   # production
 npm run lint
-npx tsc --noEmit             # typecheck
+npx tsc --noEmit             # types, after the first dev or build
 ```
 
----
+## How it is built
 
-## How it is put together
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Motion and Lenis.
 
-```
-src/
-  app/
-    layout.tsx             fonts, metadata
-    page.tsx               section order
-    globals.css            design tokens, keyframes, utilities
-    icon.svg               serif M mark
-    opengraph-image.tsx    generated share card
-  components/
-    preloader.tsx          counter curtain; gates every entry animation
-    intro-context.tsx      broadcasts "the curtain is up"
-    nav.tsx                active-section tracking, live Chennai clock
-    mobile-menu.tsx        full-screen panel, portalled to body
-    hero.tsx               the opening composition
-    magnetic-name.tsx      the Dock magnifier
-    portrait.tsx           the cut-out figure
-    atmosphere.tsx         grid, drifting light, vignette
-    about.tsx projects.tsx archive.tsx stack.tsx contact.tsx
-    scroll-primitives.tsx  the shared motion vocabulary
-    velocity-marquee.tsx   band that tracks scroll speed and direction
-    smooth-scroll.tsx      Lenis + progress bar
-  lib/
-    content.ts             every fact the site renders
-```
+- **The moving pictures** are drawn in WebGL2 without a library: the crowd, the ring, the machine and the cable each have their own code for it.
+- **The marble machine** is a film made in Blender. The browser's own video decoder (WebCodecs) unpacks its pictures one by one, which is why it can also run backwards and stop anywhere.
+- **Loading:** a section gets ready in small steps while nothing moves, and draws only while it can be seen. The film of the machine is loaded only when a visitor comes near it.
+- **Nobody misses anything.** With reduced motion, without WebGL2 or without scripts, the same words come with still pictures and plain lists. Screen readers get everything as text.
 
-**All copy and data live in `src/lib/content.ts`.** Projects, stack, timeline,
-links and stats are edited there; the sections are presentational.
+## Where things are
 
-### The name magnifier
+| | |
+|---|---|
+| `src/app/page.tsx` | The order of the sections |
+| `src/lib/content.ts` | Name, links and menu |
+| `src/lib/projects.ts` | The projects in the ring |
+| `src/components/about-crowd/parts.ts` | The words of About |
+| `src/components/marble-machine/parts.ts` | The words of Hackathons and Skills |
+| `src/app/globals.css` | Colours and type |
+| `public/` | Pictures and films |
 
-`magnetic-name.tsx` is the one genuinely fiddly piece. Archivo is loaded as a
-**variable** font, so each character can be driven along `wght` (140 → 780) and
-`wdth` independently.
+Some files in `src/components/` belong to the earlier dark version of the site and are no longer used, for example `hero.tsx`, `stack.tsx` and `why.tsx`.
 
-The Dock feel comes from three things:
+## Credits
 
-1. A **cosine bell** falloff over ~3 character widths, so neighbours taper
-   rather than snap.
-2. `transform-origin: 50% 100%` — letters grow **up off the baseline**.
-3. The row **spreads**: each glyph is pushed past the accumulated growth of
-   everything before it, then the run is recentred by half the total, so
-   magnifying near one end does not drag the name sideways.
-
-Each character's box width is **frozen to its resting measure** after the
-webfont loads, so changing `wght` inside a box never reflows the row. That
-keeps the spread arithmetic exact and lets the whole thing run as transforms
-in one `requestAnimationFrame` loop — reads batched ahead of writes, zero
-React renders while the cursor moves.
-
-### The portrait
-
-`public/profile-cut.png` was cut from `Profile.jpeg` with
-[rembg](https://github.com/danielgatis/rembg) using the `BiRefNet-portrait`
-model, cropped to its alpha bounds and capped at 1900px. It is graded to
-monochrome in CSS and carries a bottom mask so it dissolves into the page.
-
-### Reduced motion
-
-`prefers-reduced-motion` is honoured throughout: Lenis does not initialise,
-every CSS animation is disabled, the preloader collapses to zero duration, the
-magnifier stops tracking, and count-ups jump to their final value.
-
----
-
-## Notes
-
-- There is no `/resume` route. Drop a PDF in `public/` and add it to `SOCIALS`
-  in `content.ts` to bring the link back.
-- The hero photo and the cut-out are the only images; everything else is type,
-  hairlines and CSS.
+The people in About are made from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT). Their licence is in `public/crowd/LICENSE.txt` and has to stay with those files. The materials in the Blender scenes are from [Poly Haven](https://polyhaven.com) (CC0).

@@ -1,0 +1,250 @@
+/* The last section: the board and the cable are drawn on the canvas by engine.ts, and these are the links on it. */
+
+.contact {
+  position: relative;
+  z-index: 1;
+  background: var(--color-void);
+  color: var(--color-chalk);
+  /* A link to this section leads to its end, where the board is. */
+  scroll-margin-top: -190svh;
+}
+
+.track {
+  height: calc(100lvh + 190svh);
+}
+
+/* Whoever wants less movement sees the board at once. */
+@media (prefers-reduced-motion: reduce) {
+  .contact {
+    scroll-margin-top: 0;
+  }
+  .track {
+    height: 100lvh;
+  }
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: clip;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage[data-hand="near"],
+.stage[data-hand="near"] a {
+  cursor: grab;
+}
+
+.stage[data-hand="holds"],
+.stage[data-hand="holds"] a {
+  cursor: grabbing;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.stage[data-ready] .canvas {
+  opacity: 1;
+}
+
+/* The words are written on the wall. */
+.title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the links, on the sockets ---------- */
+
+.board {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.board a {
+  position: absolute;
+  color: transparent;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.board a:focus-visible {
+  outline: 3px solid var(--color-ember);
+  outline-offset: 2px;
+}
+
+.board :is(b, span) {
+  position: absolute;
+  opacity: 0;
+}
+
+/* ---------- the line under the words ---------- */
+
+.line {
+  position: absolute;
+  top: var(--line-top, 80%);
+  left: var(--line-left, 1.5rem);
+  max-width: calc(100vw - var(--line-left, 1.5rem) - 1rem);
+  font-family: var(--font-martian);
+  font-size: clamp(0.75rem, calc(var(--line-size, 100px) * 0.1), 1.25rem);
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.stage[data-arrived] .line {
+  opacity: 1;
+}
+
+.line a {
+  padding-block: 0.3em;
+  border-bottom: 2px solid var(--color-ember);
+  pointer-events: none;
+}
+
+.stage[data-arrived] .line a {
+  pointer-events: auto;
+}
+
+.line a:is(:hover, :focus-visible) {
+  color: var(--color-ember);
+}
+
+.copy {
+  margin-left: 0.9em;
+  padding: 0.2em 0.6em;
+  border: 1.5px solid currentcolor;
+  font-size: 0.8em;
+  line-height: 1.4;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+.stage[data-arrived] .copy {
+  pointer-events: auto;
+}
+
+.copy:is(:hover, :focus-visible) {
+  color: var(--color-ember);
+}
+
+.copy:focus-visible {
+  outline: 3px solid var(--color-ember);
+  outline-offset: 2px;
+}
+
+.finger {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .mouse {
+    display: none;
+  }
+  .finger {
+    display: inline;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+  .line {
+    max-width: min(50vw, calc(var(--line-size, 100px) * 2.2));
+  }
+  /* The address takes two lines here, each with a stroke under it. */
+  .line:has(a) {
+    margin-top: -0.35em;
+    line-height: 2.2;
+  }
+}
+
+/* ---------- without the drawing ---------- */
+
+.contact[data-plain] {
+  scroll-margin-top: 0;
+}
+
+.contact[data-plain] .track {
+  height: auto;
+}
+
+.contact[data-plain] :is(.canvas, .line) {
+  display: none;
+}
+
+.contact[data-plain] .stage {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 2rem;
+  height: auto;
+  min-height: 100svh;
+  padding: 6rem clamp(1.5rem, 5.5vw, 6rem);
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+
+.contact[data-plain] .title {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  font-family: var(--font-archivo);
+  font-size: clamp(2.6rem, 8vw, 7rem);
+  font-stretch: 92%;
+  font-weight: 850;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+}
+
+.contact[data-plain] .title em {
+  font-family: var(--font-bodoni);
+  font-weight: 500;
+  color: var(--color-ember);
+  letter-spacing: -0.035em;
+}
+
+.contact[data-plain] .board {
+  position: static;
+  display: grid;
+  gap: 0.75rem;
+  will-change: auto;
+  font-family: var(--font-martian);
+}
+
+.contact[data-plain] .board a {
+  position: static;
+  color: inherit;
+}
+
+.contact[data-plain] .board :is(b, span) {
+  position: static;
+  opacity: 1;
+}
+
+.contact[data-plain] .board b {
+  display: inline-block;
+  min-width: 6.5em;
+  font-weight: 600;
+}
+
+.contact[data-plain] .board span {
+  border-bottom: 2px solid var(--color-ember);
+}
