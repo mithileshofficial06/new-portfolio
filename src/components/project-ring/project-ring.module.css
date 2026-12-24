@@ -119,6 +119,12 @@
   padding: 1rem var(--pad) 0.75rem;
 }
 
+/* Until the ring is open there is nothing to see here, so nothing to click. The keyboard gets here all the
+   same: that brings the ring into the window, and it opens. */
+.stage:not([data-act="open"]) .strip {
+  pointer-events: none;
+}
+
 .captions,
 .caption {
   display: grid;
@@ -333,6 +339,11 @@
   outline-offset: 2px;
 }
 
+/* The lines of the text are cut off at their edges, and with them what stands out. */
+.caption a:focus-visible {
+  outline-offset: -5px;
+}
+
 @media (min-width: 48rem), (orientation: landscape) and (max-height: 30rem) {
   .work {
     --pad: 2.5rem;
@@ -344,7 +355,9 @@
     grid-area: 1 / 1;
   }
 
+  /* In the same place as the text, whose lines are layers of their own: above them, or they take the clicks. */
   .controls {
+    z-index: 1;
     place-self: end;
   }
 
@@ -475,9 +488,10 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
-  gap: 2rem;
+  gap: 1.5rem 2rem;
   margin-bottom: 2.5rem;
 }
 

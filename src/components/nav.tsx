@@ -127,6 +127,13 @@ export function Nav() {
         <div className="flex items-center gap-5">
           <LocalClock />
           <a
+            href={PROFILE.resume}
+            target="_blank"
+            className="label hover:text-chalk hidden py-2 transition-colors duration-300 lg:inline-block"
+          >
+            R&eacute;sum&eacute;
+          </a>
+          <a
             href={`mailto:${PROFILE.email}`}
             className="label text-chalk hover:bg-chalk hover:text-void border-chalk hidden border px-4 py-2 transition-colors duration-300 lg:inline-block"
           >

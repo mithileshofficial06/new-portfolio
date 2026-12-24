@@ -29,7 +29,7 @@ export const PROJECTS: Project[] = [
   {
     id: "doomsday",
     name: "Doomsday",
-    line: "A circuit breaker for AI trading agents: when one headline starts a stampede, it halts the herd.",
+    line: "A circuit breaker for AI trading agents. A fake headline set off a herd: halted after 13 seconds.",
     kind: "Agent safety",
     at: "ETHGlobal, in a team",
     live: "https://doomsday-nexus.vercel.app",
@@ -47,14 +47,14 @@ export const PROJECTS: Project[] = [
   {
     id: "pulselb",
     name: "PulseLB",
-    line: "A load balancer written from scratch in Go that routes around slow servers and explains why.",
+    line: "A load balancer in Go that routes around slow servers: 9,993 requests a second, and none failed.",
     kind: "Infrastructure",
     code: github("PulseLB"),
   },
   {
     id: "kibble",
     name: "Kibble",
-    line: "A wallet that makes an AI agent earn its budget, and stops it when something goes wrong.",
+    line: "A wallet that makes an AI agent earn its budget. Tested with a stolen key: locked in 2 seconds.",
     kind: "Smart contracts",
     live: "https://kibble-two-pi.vercel.app",
     code: github("kibble"),
@@ -79,7 +79,7 @@ export const PROJECTS: Project[] = [
   {
     id: "scholarshield",
     name: "ScholarShield",
-    line: "Shows where scholarship applications contradict each other. People decide, never the system.",
+    line: "Twenty rules find scholarship applications that contradict each other. People still decide.",
     kind: "Civic tech",
     code: github("scholar-shield"),
   },

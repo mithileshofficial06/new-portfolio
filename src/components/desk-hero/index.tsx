@@ -461,6 +461,14 @@ export function DeskHero() {
     file.current?.then(URL.revokeObjectURL, () => {});
   }, [inside]);
 
+  // Whoever skips the intro has not gone through the monitor, so the page is still as small as its glass.
+  useLayoutEffect(() => {
+    if (!inside) return;
+    moving.current?.stop();
+    home.current?.style.removeProperty("transform");
+    aperture.current?.style.removeProperty("clip-path");
+  }, [inside]);
+
   // There is nothing to scroll here yet. Whoever tries is shown the way in.
   useEffect(() => {
     if (phase !== "desk" && phase !== "own") return;
@@ -605,6 +613,13 @@ export function DeskHero() {
             <Home picture={picture} cue={cue} live={phase === "inside"} />
           </div>
         </div>
+
+        {/* A plain link, so that it works before the scripts are there. Entry does the rest. */}
+        {phase !== "inside" && (
+          <a href="#about" className={css.skip}>
+            Skip intro
+          </a>
+        )}
       </div>
     </section>
   );

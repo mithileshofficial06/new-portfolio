@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { NAV_LINKS, PROFILE, SOCIALS } from "@/lib/content";
@@ -10,25 +10,31 @@ const EASE = [0.76, 0, 0.24, 1] as const;
 
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
 
   // The portal target only exists in the browser. Safe against hydration
   // mismatch because the panel is always closed on first paint, so both
   // renders emit nothing.
   const canPortal = typeof document !== "undefined";
 
-  // Lock the page and allow Escape out.
+  // Lock the page, keep the Tab key out of what is behind the menu, and allow Escape out.
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const page = document.querySelector("main");
+    if (page) page.inert = true;
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
     };
     window.addEventListener("keydown", onKey);
 
     return () => {
       document.body.style.overflow = previous;
+      if (page) page.inert = false;
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
@@ -36,6 +42,7 @@ export function MobileMenu() {
   return (
     <>
       <button
+        ref={button}
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
@@ -96,8 +103,8 @@ export function MobileMenu() {
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.5, delay: 0.4 }}
                 >
-                  <div className="bg-line mb-6 h-px w-full" />
-                  <div className="flex flex-wrap gap-x-6 gap-y-3">
+                  <div className="bg-line mb-3 h-px w-full" />
+                  <div className="flex flex-wrap gap-x-6">
                     {SOCIALS.map((social) => (
                       <a
                         key={social.label}
@@ -106,7 +113,7 @@ export function MobileMenu() {
                           social.href.startsWith("http") ? "_blank" : undefined
                         }
                         rel="noreferrer"
-                        className="label"
+                        className="label py-2.5"
                       >
                         {social.label} &#8599;
                       </a>
@@ -115,11 +122,11 @@ export function MobileMenu() {
                   <a
                     href={PROFILE.resume}
                     download="Mithilesh-KS-Resume.pdf"
-                    className="label text-chalk mt-6 inline-block"
+                    className="label text-chalk mt-1 inline-block py-3.5 pr-6"
                   >
                     R&eacute;sum&eacute; &darr;
                   </a>
-                  <p className="label mt-4">{PROFILE.email}</p>
+                  <p className="label mt-1">{PROFILE.email}</p>
                 </motion.div>
               </motion.div>
             )}

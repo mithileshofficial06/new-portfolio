@@ -50,7 +50,7 @@ function Asleep({ children }: { children: React.ReactNode }) {
 /**
  * The way into the site. It opens on the desk, and nothing else can be reached
  * until the visitor has gone into the computer (see desk-hero). A link straight
- * to a section, such as /#work, skips the desk.
+ * to a section, such as /#work or "Skip intro" on the desk, goes there at once.
  */
 export function Entry({ children }: { children: React.ReactNode }) {
   const [door, setDoor] = useState<Door>("shut");
@@ -78,17 +78,39 @@ export function Entry({ children }: { children: React.ReactNode }) {
 
   const linked = useRef<string>(null);
   useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (!id || id === "top" || !document.getElementById(id)) return;
-    linked.current = id;
-    const frame = requestAnimationFrame(() => openDoor("open"));
-    return () => cancelAnimationFrame(frame);
-  }, [openDoor]);
+    if (door === "open") return;
+    let frame = 0;
+    const follow = () => {
+      const id = window.location.hash.slice(1);
+      if (!id || id === "top" || !document.getElementById(id)) return;
+      linked.current = id;
+      frame = requestAnimationFrame(() => openDoor("open"));
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => {
+      window.removeEventListener("hashchange", follow);
+      cancelAnimationFrame(frame);
+    };
+  }, [door, openDoor]);
 
+  // A film above the section, or its own, may still give way to its stills, which are shorter. So the section
+  // is held where it is until the visitor moves. The stills bring their own mark, so it is looked up each time.
   useEffect(() => {
     if (door !== "open" || !linked.current) return;
-    document.getElementById(linked.current)?.scrollIntoView({ behavior: "instant" });
+    const id = linked.current;
     linked.current = null;
+    const go = () => document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+    go();
+    const watch = new ResizeObserver(go);
+    watch.observe(document.body);
+    const moves = ["wheel", "touchstart", "pointerdown", "keydown"];
+    const leave = () => {
+      watch.disconnect();
+      moves.forEach((move) => window.removeEventListener(move, leave));
+    };
+    moves.forEach((move) => window.addEventListener(move, leave, { passive: true }));
+    return leave;
   }, [door]);
 
   return (
