@@ -90,7 +90,8 @@ async function run(
     unpack(from + "props.bin.gz", pause),
     unpack(from + "portrait.bin.gz", pause),
     Promise.race([
-      document.fonts.load(`800 100px ${font}`, "2028?!"),
+      // if it does not come at all, the crowd forms its words in the next font of the list
+      document.fonts.load(`800 100px ${font}`, "2028?!").catch(() => {}),
       new Promise((r) => setTimeout(r, 6000)),
     ]),
   ]);

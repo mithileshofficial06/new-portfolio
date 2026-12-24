@@ -71,7 +71,8 @@ function Film({ onFail }: { onFail: () => void }) {
     const begin = async () => {
       const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
       if (connection?.saveData) throw new Error("the visitor wants to save data");
-      if (/2g|3g/.test(connection?.effectiveType ?? ""))
+      // 3g gets the film: Chrome calls a good line that, too, while the page's own files are loading.
+      if (/2g/.test(connection?.effectiveType ?? ""))
         throw new Error("the connection is too slow for a film");
       await closeBy(track.current, signal);
       await calmly(signal);
