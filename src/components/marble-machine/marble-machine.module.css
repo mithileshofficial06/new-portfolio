@@ -1,0 +1,615 @@
+/* Hackathons, leadership and skills: the film of the machine. engine/ draws the picture on a canvas; this is what lies
+   over it, and the stills for whoever does not get the film. Upright windows (narrower than 5/6, the same limit as
+   UPRIGHT in engine/film.js) have the words above and the machine below. */
+
+.machine {
+  --paper: var(--color-void, #f3f1ec);
+  --ink: var(--color-chalk, #121212);
+  --smoke: var(--color-smoke, #3f3a33);
+  --ember: var(--color-ember, #e2401c);
+  --soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --pad: 1.5rem;
+  position: relative;
+  z-index: 1;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-archivo), "Arial Black", sans-serif;
+}
+
+@media (min-width: 48rem) {
+  .machine {
+    --pad: 2.5rem;
+  }
+}
+
+/* ---------- what this section is ---------- */
+
+/* As large as the window allows, so that nobody has to guess. */
+.name {
+  padding: 0 var(--pad) 3svh;
+}
+
+/* Under the menu the name disappears behind the same strip of paper as the film. */
+.name::before {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: block;
+  height: 96px;
+  margin: 0 calc(-1 * var(--pad)) -96px;
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAABgCAYAAAAgqDO8AAAAYklEQVR42u3XSwqAMAwE0FF6/5O6EcG2flpv0FkMSMTJ+pEPaReZtnXpGMQMEgYGBgYGBv8BCUBj4GTgkEFloHwB0ClyALAHyJAD7KLKj/aFf6H3oDd5ySVohlsGTQbD8+EBzU8r4A+HEOEAAAAASUVORK5CYII=")
+    0 0 / auto 100% repeat-x;
+  pointer-events: none;
+}
+
+.name h2 {
+  padding-top: calc(56px + 8svh);
+  font-size: clamp(3.1rem, min(13.6vw, 27svh), 16rem);
+  font-stretch: 92%;
+  font-weight: 850;
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+}
+
+.name em {
+  display: block;
+  font-family: var(--font-bodoni), Georgia, serif;
+  font-size: 0.94em;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: var(--ember);
+}
+
+.name p {
+  max-width: 36rem;
+  margin-top: 4svh;
+  font-size: clamp(1.125rem, 1.7vw, 1.6rem);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--smoke);
+}
+
+/* ---------- the film ---------- */
+
+.film {
+  position: relative;
+}
+
+/* As high as the window without the bars of a phone's browser, so that nothing jumps when they slide
+   away. --nav is the height of the menu, and engine/main.js reads it. */
+.stage {
+  --nav: 56px;
+  --bar: calc(100lvh - 100svh);
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  background: var(--paper);
+  overflow: clip;
+}
+
+/* Where links to Skills lead. */
+.anchor {
+  position: absolute;
+}
+
+/* The menu is a strip of paper. The picture fades out before it gets there: from 56 of 96 pixels on. The
+   fade is a small picture, because a gradient makes Chrome stop for a moment when it is first seen. */
+.stage::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: calc(var(--nav) + 2.5rem);
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAABgCAYAAAAgqDO8AAAAYklEQVR42u3XSwqAMAwE0FF6/5O6EcG2flpv0FkMSMTJ+pEPaReZtnXpGMQMEgYGBgYGBv8BCUBj4GTgkEFloHwB0ClyALAHyJAD7KLKj/aFf6H3oDd5ySVohlsGTQbD8+EBzU8r4A+HEOEAAAAASUVORK5CYII=")
+    0 0 / auto 100% repeat-x;
+  pointer-events: none;
+}
+
+.picture canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  /* Quickly: while a still goes over into the film at another moment, one sees everything twice. */
+  transition: opacity 0.18s;
+}
+
+.stage[data-ready="true"] .picture canvas {
+  opacity: 1;
+}
+
+/* Whoever jumps can be ahead of the film. Then the still of that place shows until the film is there too. */
+.stage[data-late="true"] .picture canvas {
+  opacity: 0;
+}
+
+.stage[data-late="true"] .grip,
+.stage[data-late="true"] .flag {
+  visibility: hidden;
+}
+
+/* A still that stands in for the film, in the same place: lay() in engine/film.js says where that is. */
+.standIn img {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--wide);
+  max-width: none;
+  height: var(--high);
+  mask-image: var(--edges);
+  animation: appear 0.7s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the words ---------- */
+
+.words {
+  position: absolute;
+  z-index: 2;
+  left: var(--pad);
+  visibility: hidden;
+  transition: visibility 0s 0.5s;
+  pointer-events: none;
+}
+
+.words[data-on="true"] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* As low as the buttons. */
+.low {
+  bottom: calc(clamp(1.5rem, 5svh, 3rem) + var(--bar));
+}
+
+.high {
+  top: calc(var(--nav) + 6svh);
+}
+
+.beside {
+  top: calc(var(--nav) + 5svh);
+  right: var(--pad);
+  left: 66%;
+}
+
+.headline {
+  font-size: clamp(2.1rem, min(5vw, 9.4svh), 5.6rem);
+  font-stretch: 90%;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+/* Its longest line has to fit into the last third of the window. */
+.beside .headline {
+  font-size: clamp(1.7rem, min(4.6vw, 9.4svh), 5.6rem);
+}
+
+.headline em {
+  font-family: var(--font-bodoni), Georgia, serif;
+  font-size: 1.06em;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: var(--ember);
+}
+
+/* A project or a role, and below it where that was. */
+.event .headline em {
+  font-size: 0.56em;
+  letter-spacing: -0.025em;
+}
+
+/* The name of a section that begins in the middle of the film. */
+.banner .headline {
+  font-size: clamp(3.4rem, min(12.2vw, 27svh), 15rem);
+  font-stretch: 92%;
+  font-weight: 850;
+  line-height: 0.9;
+}
+
+/* What comes below the name, close to it. */
+.banner .line + .line {
+  margin-top: 0.1em;
+  font-size: max(0.21em, 1.2rem);
+  line-height: 1.25;
+}
+
+.banner .headline em {
+  font-size: 1em;
+  letter-spacing: -0.02em;
+}
+
+/* Each line comes up from below its own edge. Straight: if it tilts on the way, a browser that sees the page for the
+   first time stops for a tenth of a second. */
+.line {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.03em;
+  padding-bottom: 0.17em;
+  margin-bottom: -0.17em;
+}
+
+.line > * {
+  display: inline-block;
+  text-wrap: balance;
+  transform: translateY(122%);
+  transition: transform 0.42s cubic-bezier(0.6, 0, 0.9, 0.4);
+  will-change: transform;
+}
+
+.words[data-on="true"] .line > * {
+  transform: none;
+  transition: transform 1.1s var(--soft) 0.12s;
+}
+
+.words[data-on="true"] .line:nth-child(2) > * {
+  transition-delay: 0.21s;
+}
+
+/* Only its colour fades: the first fade by opacity makes the browser stop for a moment. */
+.small {
+  max-width: 23rem;
+  margin-top: 1.3rem;
+  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  line-height: 1.45;
+  text-wrap: balance;
+  color: rgb(63 58 51 / 0);
+  transform: translateZ(0);
+  transition: color 0.3s;
+}
+
+.words[data-on="true"] .small {
+  color: var(--smoke);
+  transition: color 0.9s 0.5s;
+}
+
+/* Only a line below the picture, beside the buttons. */
+.caption .small {
+  max-width: calc(100vw - 2 * var(--pad) - 21rem);
+  margin-top: 0;
+  font-size: clamp(1.1rem, 1.5vw, 1.5rem);
+}
+
+.words.caption[data-on="true"] .small {
+  transition: color 0.6s 0.1s;
+}
+
+/* ---------- by itself, by hand, and the sound ---------- */
+
+.controls {
+  position: absolute;
+  z-index: 3;
+  right: var(--pad);
+  bottom: calc(clamp(1.5rem, 5svh, 3rem) + var(--bar));
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s,
+    visibility 0s 0.5s;
+}
+
+.stage[data-ready="true"] .controls {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 1em;
+  border: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font:
+    500 0.75rem/1 var(--font-martian),
+    ui-monospace,
+    monospace;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.control:hover,
+.control[data-call="true"] {
+  background: var(--ember);
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 3px;
+}
+
+.control svg {
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.control line {
+  stroke: currentColor;
+  stroke-width: 2;
+  transform-origin: 50% 50%;
+  transform: scaleY(0.25);
+  transition: transform 0.3s;
+}
+
+.control[data-on="true"] line {
+  animation: play 0.9s ease-in-out infinite alternate;
+}
+
+.control[data-on="true"] line:nth-child(2) {
+  animation-duration: 0.6s;
+}
+
+.control[data-on="true"] line:nth-child(3) {
+  animation-duration: 0.75s;
+}
+
+@keyframes play {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Lies on the marble while it is the knob of the crank. One can take it there and turn. */
+.grip {
+  position: absolute;
+  z-index: 2;
+  top: -3.25rem;
+  left: -3.25rem;
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  visibility: hidden;
+}
+
+.stage[data-ready="true"] .grip[data-on="true"] {
+  visibility: visible;
+}
+
+.grip[data-held="true"] {
+  cursor: grabbing;
+}
+
+.flag {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  color: var(--ember);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+
+.stage[data-ready="true"] .flag[data-on="true"] {
+  opacity: 1;
+}
+
+.flag b {
+  position: absolute;
+  bottom: 3.6rem;
+  left: 0;
+  padding: 0.42em 0.6em 0.48em;
+  background: var(--ember);
+  color: #fff;
+  font:
+    500 0.75rem/1 var(--font-martian),
+    ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+
+.flag::after {
+  content: "";
+  position: absolute;
+  bottom: 2.1rem;
+  left: 0;
+  width: 1px;
+  height: 1.5rem;
+  background: currentColor;
+}
+
+/* ---------- the same in stills ---------- */
+
+/* While there is a film, screen readers get the words from here, and nobody loads the stills. */
+.machine[data-show="film"] .tale {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: clip;
+  clip-path: inset(50%);
+}
+
+.machine[data-show="film"] .scene {
+  display: none;
+}
+
+.tale {
+  --nav: 0px;
+  --bar: 0px;
+  padding-block: 4rem 2rem;
+}
+
+.part {
+  position: relative;
+  aspect-ratio: 1920 / 912;
+  margin-bottom: 4vw;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.scene .still {
+  display: block;
+  mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent);
+}
+
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tale .low {
+  bottom: 8%;
+}
+
+.tale .high {
+  top: 9%;
+}
+
+.tale .beside {
+  top: 16%;
+}
+
+/* The stills are shown whole, so that the machine comes closer to the words than in the film. */
+@media (min-aspect-ratio: 5/6) and (min-height: 30rem) {
+  .tale .headline {
+    font-size: clamp(1.7rem, 4.2vw, 4.6rem);
+  }
+
+  .tale .banner .headline {
+    font-size: clamp(3.4rem, 10vw, 11rem);
+  }
+}
+
+/* ---------- little room ---------- */
+
+/* Only the signs: there is no room for words beside the machine. */
+@media (max-aspect-ratio: 5/6), (max-height: 30rem) {
+  .control {
+    padding: 0;
+  }
+
+  .control span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: clip;
+    clip-path: inset(50%);
+  }
+}
+
+/* A phone that is held sideways. */
+@media (min-aspect-ratio: 5/6) and (max-height: 30rem) {
+  .headline,
+  .beside .headline {
+    font-size: clamp(1.7rem, 8.6svh, 2.4rem);
+  }
+
+  .banner .headline {
+    font-size: clamp(3rem, 20svh, 6rem);
+  }
+
+  .small {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .caption .small {
+    max-width: calc(100vw - 2 * var(--pad) - 7rem);
+    font-size: 0.875rem;
+  }
+
+  .high {
+    top: calc(var(--nav) + 2svh);
+  }
+
+  .beside {
+    top: calc(var(--nav) + 1svh);
+  }
+}
+
+/* ---------- upright ---------- */
+
+@media (max-aspect-ratio: 5/6) {
+  .low,
+  .high,
+  .beside {
+    top: 84px;
+    right: var(--pad);
+    bottom: auto;
+    left: var(--pad);
+  }
+
+  .headline,
+  .beside .headline {
+    font-size: clamp(2rem, 10.4vw, 4rem);
+  }
+
+  .name h2 {
+    font-size: clamp(3.1rem, 16.4vw, 9rem);
+  }
+
+  .banner .headline {
+    font-size: clamp(3.4rem, min(31vw, 15.5svh), 11.5rem);
+  }
+
+  .small {
+    margin-top: 0.9rem;
+    font-size: 1rem;
+  }
+
+  .caption .small {
+    max-width: 24rem;
+    margin-top: 0;
+    font-size: 1.25rem;
+  }
+
+  /* The words, and below them the picture, whose upper part is only wall. A link to Skills stops below the menu. */
+  .part {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: auto;
+    margin-bottom: 3rem;
+    scroll-margin-top: 5.5rem;
+  }
+
+  .scene {
+    position: static;
+    order: 2;
+    margin-top: -22vw;
+    aspect-ratio: 4 / 5;
+  }
+
+  .tale .words {
+    position: relative;
+    inset: auto;
+    margin-inline: var(--pad);
+  }
+}
+
+/* An upright tablet with the bars of its browser has less height above the machine. */
+@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 5/6) {
+  .headline,
+  .beside .headline {
+    font-size: clamp(2rem, min(10.4vw, 5.2svh), 4rem);
+  }
+
+  .banner .headline {
+    font-size: clamp(3.4rem, min(31vw, 11svh), 11.5rem);
+  }
+}
