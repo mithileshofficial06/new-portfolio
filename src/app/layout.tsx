@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Bodoni_Moda, Martian_Mono } from "next/font/google";
+import { askAgain } from "@/lib/ask-again";
 import "./globals.css";
 
 /* The three voices of the site. All variable, so that weight and width can move. */
@@ -46,6 +47,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${archivo.variable} ${bodoni.variable} ${martian.variable} h-full antialiased`}
     >
+      <head>
+        {/* As a module it does not wait for the stylesheets: they may be the first to get lost. */}
+        <script type="module" async dangerouslySetInnerHTML={{ __html: `(${askAgain})()` }} />
+      </head>
       <body className="bg-void text-chalk min-h-full">
         {children}
         {/* Without scripts nobody can click the computer: show the photo and open the site, with

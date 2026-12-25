@@ -1,5 +1,7 @@
 import { cubicBezier } from "motion";
 
+import { download } from "@/lib/download";
+
 import {
   CABLE_FRAGMENT, CABLE_VERTEX, DIM_FRAGMENT, DIM_VERTEX, HALO_FRAGMENT, HALO_VERTEX, LINE, PLUG_FRAGMENT, PLUG_VERTEX, RISE, SHADE_FRAGMENT, SHADE_VERTEX, THING_FRAGMENT,
   THING_VERTEX, WALL_FRAGMENT, WALL_VERTEX,
@@ -115,13 +117,8 @@ const EACH = ["day", "share", "lit", "wall", "mask", "near", "nearshare"] as con
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function fetched(file: string, signal: AbortSignal) {
-  const answer = await fetch(`/contact/${file}`, { signal });
-  if (!answer.ok) throw new Error(`${file} is missing`);
-  return answer;
-}
 const picture = async (name: string, signal: AbortSignal) =>
-  createImageBitmap(await (await fetched(`${name}.webp`, signal)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  createImageBitmap(await download(`/contact/${name}.webp`, { signal }), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
 
 /** Where a piece of the wall is in its picture: the outlet stands below the board. Two factors and two sums for each place. */
 function pieceIn([left, , right, top]: Piece, below: Piece | null, fine: number, all: [number, number]): number[] {
@@ -233,7 +230,7 @@ export async function createCable(canvas: HTMLCanvasElement, events: CableEvents
   const [always, , around] = await Promise.all([
     Promise.all(ALWAYS.map((name) => load(name, name))),
     setFor(shapeNow()),
-    fetched("room.bin", signal).then((answer) => answer.arrayBuffer()),
+    download("/contact/room.bin", { signal }).then((file) => file.arrayBuffer()),
   ]);
   // The graphics card puts the programs together by itself. Asking for the result too early would stop everything until then.
   const progress = gl.getExtension("KHR_parallel_shader_compile");
