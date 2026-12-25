@@ -1,5 +1,7 @@
 import { cubicBezier } from "motion";
 
+import { download } from "@/lib/download";
+
 import { calmly } from "../calm";
 
 /**
@@ -213,9 +215,7 @@ async function prepared(gl: WebGL2RenderingContext, programs: WebGLProgram[]) {
 }
 
 async function decode(url: string, signal: AbortSignal, seeThrough = false) {
-  const response = await fetch(url, { signal, priority: "low" });
-  if (!response.ok) throw new Error(`no picture at ${url}`);
-  return createImageBitmap(await response.blob(), {
+  return createImageBitmap(await download(url, { signal, priority: "low" }), {
     colorSpaceConversion: "none",
     premultiplyAlpha: seeThrough ? "premultiply" : "none",
   });
