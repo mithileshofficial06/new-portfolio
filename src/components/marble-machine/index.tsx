@@ -10,8 +10,11 @@ import { type Part, PARTS } from "./parts";
 
 const FILES = "/marble/";
 
-/** How often the film starts again after the browser took the graphics card away. Phones do that. */
+/** How often in a row the film starts again after the browser took the graphics card away, or the line broke. */
 const AGAIN = 3;
+
+/** After so many milliseconds without trouble, what went wrong before no longer counts. */
+const FINE = 30000;
 
 const names = (...list: (string | false | undefined)[]) => list.filter(Boolean).join(" ");
 
@@ -62,18 +65,30 @@ function Film({ onFail }: { onFail: () => void }) {
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const film = useRef<{ run: (on: boolean) => void; sound: (on: boolean) => Promise<void> }>(undefined);
+  const trouble = useRef(0); // how often in a row it had to start again
 
   useEffect(() => {
     const ending = new AbortController();
     const { signal } = ending;
     let stop = () => {};
+    let since = Infinity; // when the film was ready
+
+    const again = (why?: Error) => {
+      if (why) console.info("The marble starts again:", why.message);
+      if (performance.now() - since > FINE) trouble.current = 0;
+      setReady(false);
+      setBehind(false);
+      setRunning(false);
+      setLoud(false);
+      if (++trouble.current <= AGAIN) setRound(round + 1);
+      else onFail();
+    };
 
     const begin = async () => {
-      const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
+      // How fast the line is does not matter: until the film is there, the stills go with the scroll. And Chrome calls
+      // a good line "2g" when its answers take long for a moment.
+      const { connection } = navigator as { connection?: { saveData?: boolean } };
       if (connection?.saveData) throw new Error("the visitor wants to save data");
-      // 3g gets the film: Chrome calls a good line that, too, while the page's own files are loading.
-      if (/2g/.test(connection?.effectiveType ?? ""))
-        throw new Error("the connection is too slow for a film");
       await closeBy(track.current, signal);
       await calmly(signal);
       const { start } = await import("./engine/main");
@@ -85,24 +100,18 @@ function Film({ onFail }: { onFail: () => void }) {
         pause: () => calmly(signal),
         ran: setRunning,
         behind: setBehind,
-        lost: (why?: Error) => {
-          if (why) console.info("The marble starts again:", why.message);
-          setReady(false);
-          setBehind(false);
-          setRunning(false);
-          setLoud(false);
-          if (round < AGAIN) setRound(round + 1);
-          else onFail();
-        },
+        lost: again,
       });
       if (signal.aborted) return made.stop();
       stop = made.stop;
       film.current = made;
+      since = performance.now();
       setReady(true);
     };
 
     begin().catch((why) => {
       if (signal.aborted) return;
+      if (why instanceof TypeError) return again(why); // that is what fetch says when the line broke
       console.info("The marble shows its stills:", why.message);
       onFail();
     });
