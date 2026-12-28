@@ -3,6 +3,7 @@
 //
 // Every row of `gap` pictures stands alone and begins with a whole one ("k"). The rendered pictures ("p") build on each other. The
 // ones between them ("b") are used by no other picture, so they are left out when the visitor scrolls fast.
+import { download } from "@/lib/download";
 
 /** How many files may be on their way at the same time. */
 const LINES = 3;
@@ -19,9 +20,9 @@ const SURE = 0.8;
  * broken: is called when the film cannot be shown after all.
  */
 export async function openReel({ gl, from, room, able, place: first, signal, broken }) {
-  const film = await (await ask(from + "film.json", signal)).json();
+  const film = JSON.parse(await (await download(from + "film.json", { signal, priority: "low" })).text());
   const { codec, width, height, count, kinds, order, sizes, starts } = film;
-  const config = await choose({
+  const configs = await choose({
     codec,
     codedWidth: width,
     codedHeight: height,
@@ -63,6 +64,7 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
   const inside = new Set(); // pictures in the decoder
 
   let decoder = null,
+    use = 0, // which of the configs
     next = -1, // the piece the decoder can go on with, -1: it has to begin at a whole one
     place = first,
     way = 1, // where the visitor is, and which way they go
@@ -77,7 +79,7 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
   // ---------------------------------------------------------------- unpacking
   function open() {
     decoder = new VideoDecoder({ output: arrive, error: trouble });
-    decoder.configure(config);
+    decoder.configure(configs[use]);
     inside.clear();
     next = -1;
   }
@@ -87,7 +89,12 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
     if (over) return;
     fine = 0;
     // The browser takes a decoder away that nobody has used for a while. That is no mistake.
-    if (why.name !== "QuotaExceededError" && ++mishaps > 3) broken(why);
+    if (why.name === "QuotaExceededError" || ++mishaps < 2) return;
+    if (use < configs.length - 1) {
+      // The graphics card says it can do it, and then does not: the processor takes over.
+      use = configs.length - 1;
+      mishaps = 0;
+    } else if (mishaps > 3) broken(why);
   }
 
   // Which pictures are of use: all of them, every second one, the rendered ones, every second one of those, or only the
@@ -319,18 +326,21 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
 }
 
 /**
- * The graphics card unpacks twice as many pictures in the same time if it may take its time with each. Where the processor
- * has to do it, it would then hold many of them back.
+ * What this browser can do, the best first. The graphics card unpacks twice as many pictures in the same time if it may
+ * take its time with each. Where the processor has to do it, it would then hold many of them back.
  */
 async function choose(config) {
+  const can = [];
   for (const kind of [
     { hardwareAcceleration: "prefer-hardware", optimizeForLatency: false },
     { hardwareAcceleration: "no-preference", optimizeForLatency: true },
+    { hardwareAcceleration: "prefer-software", optimizeForLatency: true },
   ]) {
     const { supported } = await VideoDecoder.isConfigSupported({ ...config, ...kind }).catch(() => ({}));
-    if (supported) return { ...config, ...kind };
+    if (supported) can.push({ ...config, ...kind });
   }
-  throw new Error(`this browser cannot decode ${config.codec}`);
+  if (!can.length) throw new Error(`this browser cannot decode ${config.codec}`);
+  return can;
 }
 
 /** The film is large, so whatever else the page needs goes first. */

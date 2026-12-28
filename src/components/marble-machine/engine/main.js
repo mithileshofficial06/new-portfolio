@@ -376,7 +376,8 @@ async function run(
   soft = Math.round(s / film.every) * film.every;
   reel.at(soft, 0);
   for (let since = performance.now(); !draw();) {
-    if (document.hidden) since = performance.now();
+    // On a slow line the first file takes a while. That is no reason to give up: the stills stand in.
+    if (document.hidden || !reel.state().files) since = performance.now();
     if (performance.now() - since > 40000) throw new Error("no picture came");
     await pause();
     reel.at(soft, 0);
