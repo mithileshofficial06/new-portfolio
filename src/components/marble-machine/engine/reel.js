@@ -11,15 +11,21 @@ const LINES = 3;
 /** So many pictures may be in the decoder. More would only be thrown away when the visitor turns round. */
 const INSIDE = 12;
 
+/** Forwards only somebody who goes through so many pictures in a second gets just the whole ones: they are far apart. */
+const FLIGHT = 800;
+
+/** After so many milliseconds in which nothing went in or came out, the decoder has to give out what it holds. */
+const HOLD = 130;
+
 /** This share of what the decoder can do is used, so that it never falls behind. */
 const SURE = 0.8;
 
 /**
  * gl: where the pictures are drawn. from: the folder with film.json. room: how many pictures stay on the graphics card.
  * able: about so many pictures a computer like this one can unpack in a second. place: the picture the visitor is at.
- * broken: is called when the film cannot be shown after all.
+ * broken: is called when the film cannot be shown after all. after: its files are only asked for when this is over.
  */
-export async function openReel({ gl, from, room, able, place: first, signal, broken }) {
+export async function openReel({ gl, from, room, able, place: first, signal, broken, after }) {
   const film = JSON.parse(await (await download(from + "film.json", { signal, priority: "low" })).text());
   const { codec, width, height, count, kinds, order, sizes, starts } = film;
   const configs = await choose({
@@ -73,8 +79,11 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
     unpacked = 0, // so many pictures went through the decoder
     mishaps = 0,
     fine = 0, // pictures without a mishap
-    waiting = 0,
-    over = false;
+    busy = 0, // when a picture last went into the decoder or came out of it
+    held = Boolean(after),
+    over = false,
+    loadedAll;
+  const complete = new Promise((resolve) => (loadedAll = resolve));
 
   // ---------------------------------------------------------------- unpacking
   function open() {
@@ -106,13 +115,33 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
     each = 1000 / able, // how many milliseconds the decoder takes for a picture when it has enough to do
     since = 0; // when it gave out the last one, or 0 if it had nothing more to do then
 
+  /**
+   * A busy computer unpacks as fast as ever, but its pictures come late. What helps is to ask for fewer of them: every
+   * second one on time looks better than all of them at the wrong moment.
+   */
+  function hurry() {
+    if (way < 0) return;
+    const i = nearest(place);
+    if (rush > 20 && i >= 0 && Math.abs(i - place) > Math.max(4, stride) && near(place)) each = Math.min(each * 1.04, 15);
+  }
+
+  /** Whether the files for this place, and for the way ahead, are here. */
+  function near(p) {
+    const here = files.findLastIndex((f) => f.first <= p);
+    return [here, here + way].every((k) => !files[k] || files[k].bytes);
+  }
+
   /** The faster the visitor goes, the more pictures are left out. A little slower is not yet a reason to change back. */
   function adapt() {
     each += (1000 / able - each) * 0.01; // a busy moment is forgotten after a while
     const can = SURE * Math.min(able * 1.5, 1000 / each),
       // backwards some have to be unpacked twice
       limit = (l) => (can * FASTER[l]) / (way > 0 ? 1 : 1 + 0.6 / STRIDES[l]);
-    while (level < FASTER.length && rush > limit(level)) level++;
+    // Backwards every row has to be unpacked from its beginning, so there the whole ones alone go more evenly.
+    const last = FASTER.length,
+      most = way < 0 || rush > (level === last ? FLIGHT * 0.7 : FLIGHT) ? last : last - 1;
+    while (level < most && rush > limit(level)) level++;
+    level = Math.min(level, most);
     while (level > 0 && rush < limit(level - 1) * 0.7) level--;
     stride = STRIDES[level];
   }
@@ -140,6 +169,7 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
     const i = Math.round(frame.timestamp / 1000),
       now = performance.now();
     inside.delete(i);
+    busy = now;
     if (since) each += (Math.min(now - since, 40) - each) * 0.04;
     since = inside.size > 3 ? now : 0;
     if (++fine > 400) mishaps = 0;
@@ -166,7 +196,6 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
     slot.i = i;
     ready.set(i, slot);
     news++;
-    waiting = 0;
     feed();
   }
 
@@ -181,6 +210,7 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
       }),
     );
     inside.add(shows[c]);
+    busy = performance.now();
     unpacked++;
     next = c + 1;
   }
@@ -232,7 +262,7 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
 
   /** Has the decoder give out everything it holds. After that it can only begin at a whole picture. */
   function push() {
-    waiting = 0;
+    busy = performance.now();
     next = -1;
     decoder.flush().catch(() => {});
   }
@@ -246,7 +276,7 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
   };
 
   function load() {
-    while (!over) {
+    while (!over && !held) {
       let best = -1,
         last = -1, // the least needed one that is on its way
         lines = 0;
@@ -256,7 +286,9 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
           if (last < 0 || far(k) > far(last)) last = k;
         } else if (!f.bytes && f.tries < 5 && (best < 0 || far(k) < far(best))) best = k;
       });
-      if (best < 0) return;
+      if (best < 0) return lines || loadedAll();
+      // With another film standing in, the piece the visitor looks at has the line for itself, so that it is sharp soon.
+      if (after && files.some((f, k) => f.coming && far(k) === 0)) return;
       if (lines >= LINES) {
         // Whoever jumps to another place does not have to wait for what is no longer needed.
         if (far(best) > 0 || far(last) < 3) return;
@@ -285,19 +317,27 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
   }
 
   load();
+  after?.then(() => {
+    held = false;
+    load();
+  });
 
   return {
     film,
+    /** Is over when nothing more has to be loaded. */
+    all: complete,
+    near,
     /** The visitor is at this picture and moves so many pictures in a second. */
     at(p, speed) {
       place = p;
       rush = Math.abs(speed);
       if (rush > 1.5) way = Math.sign(speed);
+      hurry();
       adapt();
       load();
       feed();
       // The decoder holds the last pictures back until it is told that nothing follows.
-      if (inside.size && ++waiting > 20 && decoder?.state === "configured") push();
+      if (inside.size && performance.now() - busy > HOLD && decoder?.state === "configured") push();
     },
     picture: (i) => ready.get(i)?.texture,
     nearest,

@@ -13,6 +13,14 @@ const FILES = "/crowd/";
 /** How often the film starts again after the browser took the graphics card away. Phones do that. */
 const AGAIN = 3;
 
+/** The film waits for the stills, but no longer than this many milliseconds: a download can get stuck. */
+const PATIENCE = 4000;
+
+/** Upright windows have stills of their own. The styles draw the line at the same place. */
+const UPRIGHT = "(max-aspect-ratio: 4/5)";
+
+const address = ({ id }: Part, upright: boolean) => `${FILES}still/${id}${upright ? "-tall" : ""}.avif`;
+
 const names = (...list: (string | false | undefined)[]) => list.filter(Boolean).join(" ");
 
 /**
@@ -43,6 +51,25 @@ export function AboutCrowd() {
   );
 }
 
+/**
+ * Gets the stills while the visitor is still on the way here, those of the first scenes first. The page itself asks for
+ * each one only when its words come up. On a slow line it then stood behind the files of the film, which are several
+ * times as large, and the words were on an empty page for seconds. Whoever holds on to the pictures can show them
+ * without asking the server again.
+ */
+async function getStills() {
+  const upright = matchMedia(UPRIGHT).matches;
+  const get = (part: Part) =>
+    new Promise<HTMLImageElement>((resolve) => {
+      const image = new Image();
+      image.onload = image.onerror = () => resolve(image);
+      image.fetchPriority = "high";
+      image.src = address(part, upright);
+    });
+  const first = await Promise.all(PARTS.slice(0, 3).map(get));
+  return [...first, ...(await Promise.all(PARTS.slice(3).map(get)))];
+}
+
 /** The film. All of it is for the eye: the same words are in the tale, for whoever listens. */
 function Film({ onFail }: { onFail: () => void }) {
   const [round, setRound] = useState(0);
@@ -51,6 +78,7 @@ function Film({ onFail }: { onFail: () => void }) {
 
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const stills = useRef<Promise<HTMLImageElement[]>>(null);
 
   useEffect(() => {
     const ending = new AbortController();
@@ -61,6 +89,8 @@ function Film({ onFail }: { onFail: () => void }) {
       const { connection } = navigator as { connection?: { saveData?: boolean } };
       if (connection?.saveData) throw new Error("the visitor wants to save data");
       await calmly(signal);
+      stills.current ??= getStills();
+      await Promise.race([stills.current, new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
       const { start } = await import("./engine/main");
       if (signal.aborted || !track.current || !stage.current) return;
       const film = await start({
@@ -186,13 +216,13 @@ function Still({ part }: { part: Part }) {
   return (
     <picture className={css.still}>
       <source
-        media="(max-aspect-ratio: 4/5)"
-        srcSet={`${FILES}still/${part.id}-tall.avif`}
+        media={UPRIGHT}
+        srcSet={address(part, true)}
         width={1080}
         height={part.upright.height}
       />
       <img
-        src={`${FILES}still/${part.id}.avif`}
+        src={address(part, false)}
         width={2400}
         height={1200}
         alt={part.alt}
