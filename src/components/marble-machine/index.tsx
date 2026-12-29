@@ -16,6 +16,9 @@ const AGAIN = 3;
 /** After so many milliseconds without trouble, what went wrong before no longer counts. */
 const FINE = 30000;
 
+/** Windows of this shape have stills of their own. The styles draw the line at the same place. */
+const UPRIGHT_STILLS = "(max-aspect-ratio: 5/6)";
+
 const names = (...list: (string | false | undefined)[]) => list.filter(Boolean).join(" ");
 
 /**
@@ -121,6 +124,13 @@ function Film({ onFail }: { onFail: () => void }) {
       stop();
     };
   }, [onFail, round]);
+
+  // The stills can take over again at any moment, and on a slow line one that is only asked for then comes too late.
+  useEffect(() => {
+    if (!ready) return;
+    const upright = matchMedia(UPRIGHT_STILLS).matches ? "-tall" : "";
+    for (const { id } of PARTS) new Image().src = `${FILES}still/${id}${upright}.avif`;
+  }, [ready]);
 
   // Until the film is ready, the words follow the scroll all the same, each with its still. The still also stands in when
   // the visitor jumped ahead of the film, and there the engine has the words.
@@ -286,7 +296,7 @@ function StandIn({ part }: { part: Part }) {
 /** Browsers that cannot show AVIF get a JPEG: many of those that do not get the film are old. */
 function Still({ part, soon }: { part: Part; soon?: boolean }) {
   const file = `${FILES}still/${part.id}`;
-  const tall = { media: "(max-aspect-ratio: 5/6)", width: TALL.w, height: TALL.h };
+  const tall = { media: UPRIGHT_STILLS, width: TALL.w, height: TALL.h };
   return (
     <picture className={css.still}>
       <source type="image/avif" srcSet={`${file}-tall.avif`} {...tall} />
