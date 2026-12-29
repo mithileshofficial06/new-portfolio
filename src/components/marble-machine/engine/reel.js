@@ -327,6 +327,8 @@ export async function openReel({ gl, from, room, able, place: first, signal, bro
     /** Is over when nothing more has to be loaded. */
     all: complete,
     near,
+    /** Whether the file with this picture is here. */
+    has: (p) => Boolean(files[files.findLastIndex((f) => f.first <= p)]?.bytes),
     /** The visitor is at this picture and moves so many pictures in a second. */
     at(p, speed) {
       place = p;

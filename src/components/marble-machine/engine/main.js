@@ -239,7 +239,10 @@ async function run(
     left = false; // whether the page has been told so
   function tell(dt) {
     late = lag > 160 ? late + dt : 0;
-    if (left ? lag < 8 : late > 0.2) behind((left = !left));
+    // Where no file has arrived yet, for either film, waiting brings nothing: the still takes over at once, and the
+    // picture does not stand still under a scrolling hand.
+    const none = lag >= 8 && !reel.has(soft) && !draft?.has(soft);
+    if (left ? lag < 8 : none || late > 0.2) behind((left = !left));
   }
 
   /**
