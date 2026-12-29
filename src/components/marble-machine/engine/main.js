@@ -4,6 +4,12 @@ import { openReel } from "./reel.js";
 import { makePainter } from "./paint.js";
 import { END, PACE, UPRIGHT, WORDS, ends, frame, upright, way, when } from "./film.js";
 
+/** Another picture than the right one may be shown if it is so close to it. If not, the light film stands in. */
+const NEAR = 6;
+
+/** So many seconds the light film takes to go over into the sharp one. */
+const CLEAR = 0.25;
+
 /** At these moments the flag on the marble says that one can turn it. */
 const FLAG = [12.95, 14.25];
 
@@ -79,14 +85,33 @@ async function run(
   measure();
   const tall = W / H < UPRIGHT;
 
+  // The film is large, and most lines are slower than somebody who scrolls. So a light one with the same pictures comes
+  // first, a tenth of its size, and is shown wherever the sharp one has not arrived. Without it, it works, too.
+  const both = {
+      gl,
+      room: phone ? 14 : 22,
+      able: phone ? 200 : 330,
+      place: scrolled(),
+      signal: closing.signal,
+    },
+    folder = `${from}${tall ? "tall" : "wide"}/`,
+    noDraft = () => {
+      draft?.close();
+      draft = null;
+      go();
+    };
+  let draft = null,
+    go;
+  const drafted = new Promise((resolve) => (go = resolve));
+  undo.push(() => draft?.close());
+  draft = await openReel({ ...both, from: `${folder}draft/`, broken: noDraft }).catch(() => null);
+  if (draft) draft.all.then(go);
+  else go();
   const reel = await openReel({
-    gl,
-    from: `${from}${tall ? "tall" : "wide"}/`,
-    room: phone ? 14 : 22,
-    able: phone ? 200 : 330,
-    place: scrolled(),
-    signal: closing.signal,
-    broken: again,
+    ...both,
+    from: folder,
+    broken: (why) => draft || again(why), // the light film goes on alone
+    after: drafted,
   });
   undo.push(() => reel.close());
   await pause();
@@ -187,7 +212,7 @@ async function run(
     s = now;
     // At rest there is always a rendered picture, never one from in between.
     const goal = calm > 0.12 ? Math.min(Math.round(s / film.every) * film.every, count - 1) : s;
-    const pull = held ? 30 : 13,
+    const pull = held ? 30 : 20,
       x = pull * dt,
       e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x),
       d = soft - goal,
@@ -230,28 +255,46 @@ async function run(
     return [a, a + 1, part];
   }
 
-  let set = null; // only for tests: a moment that stays as it is
-  function draw() {
-    if (set !== null) soft = set;
-    const box = track.getBoundingClientRect();
-    let [a, b, part] = show(soft);
-    lag = 0;
-    if (!reel.picture(a) || !reel.picture(b)) {
-      // not unpacked yet: the closest one there is
-      a = b = reel.nearest(soft);
-      if (a < 0) return false;
-      part = 0;
-      lag = Math.abs(a - soft);
+  /** What a film has for this moment. */
+  function look(from) {
+    const [a, b, part] = show(soft);
+    if (from.picture(a) && from.picture(b))
+      return { one: from.picture(a), two: part ? from.picture(b) : null, part, off: 0, name: a + part.toFixed(3) };
+    // not unpacked yet: the closest one there is
+    const i = from.nearest(soft);
+    return i < 0 ? null : { one: from.picture(i), two: null, part: 0, off: Math.abs(i - soft), name: `${i}` };
+  }
+
+  let clear = 1; // 0: the light film is shown, 1: the sharp one
+  function choose(dt) {
+    const sharp = look(reel);
+    if (!draft) return sharp;
+    const light = !sharp || sharp.off > (clear < 1 ? 1 : NEAR) || clear < 1 ? look(draft) : null;
+    if (light && (!sharp || (sharp.off > (clear < 1 ? 1 : NEAR) && light.off < sharp.off))) {
+      clear = 0;
+      return { ...light, name: `light ${light.name}` };
     }
+    if (clear < 1) clear = Math.min(1, clear + dt / CLEAR);
+    if (clear === 1 || !light || light.off > NEAR) return sharp;
+    return { ...sharp, one: light.one, two: sharp.one, part: clear, name: `${sharp.name} ${clear}` };
+  }
+
+  let set = null; // only for tests: a moment that stays as it is
+  function draw(dt = 1) {
+    if (set !== null) soft = set;
+    const box = track.getBoundingClientRect(),
+      now = choose(dt);
+    if (!now) return false;
+    lag = now.off;
     const enter = clamp(box.top / (H * 0.4)),
       leave = clamp((H - box.bottom) / (H * 0.4)),
-      key = [a, part.toFixed(3), enter, leave, canvas.width, canvas.height, seen()[0].toFixed(2)].join();
+      key = [now.name, enter, leave, canvas.width, canvas.height, seen()[0].toFixed(2)].join();
     if (key === drawn) return true;
     drawn = key;
     paint({
-      one: reel.picture(a),
-      two: part ? reel.picture(b) : null,
-      part,
+      one: now.one,
+      two: now.two,
+      part: now.part,
       view: seen(),
       fade: [enter, leave],
     });
@@ -363,9 +406,11 @@ async function run(
       if (clock >= way(end)) run(false);
     }
     step(dt);
-    reel.at(soft, (soft - before) / dt);
+    const speed = (soft - before) / dt;
+    reel.at(soft, speed);
+    if (draft && (clear < 1 || lag > NEAR || !reel.near(soft))) draft.at(soft, speed);
     sound?.at(soft / PACE, dt);
-    draw();
+    draw(dt);
     tell(dt);
     overlay();
     handle();
@@ -375,12 +420,14 @@ async function run(
   catchUp();
   soft = Math.round(s / film.every) * film.every;
   reel.at(soft, 0);
+  draft?.at(soft, 0);
   for (let since = performance.now(); !draw();) {
     // On a slow line the first file takes a while. That is no reason to give up: the stills stand in.
-    if (document.hidden || !reel.state().files) since = performance.now();
+    if (document.hidden || !(reel.state().files || draft?.state().files)) since = performance.now();
     if (performance.now() - since > 40000) throw new Error("no picture came");
     await pause();
     reel.at(soft, 0);
+    draft?.at(soft, 0);
   }
   gl.flush();
 
@@ -444,6 +491,17 @@ async function run(
   undo.push(() => {
     document.removeEventListener("visibilitychange", hidden);
     audio?.close();
+  });
+
+  // Once all of the sharp film is here, the light one is of no more use.
+  reel.all.then(() => {
+    const away = () => {
+      if (closing.signal.aborted || !draft) return;
+      if (clear < 1 || !reel.near(soft)) return setTimeout(away, 1000);
+      draft.close();
+      draft = null;
+    };
+    away();
   });
 
   const test = {
