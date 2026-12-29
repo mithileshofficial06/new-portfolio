@@ -16,9 +16,6 @@ const AGAIN = 3;
 /** After so many milliseconds without trouble, what went wrong before no longer counts. */
 const FINE = 30000;
 
-/** Windows of this shape have stills of their own. The styles draw the line at the same place. */
-const UPRIGHT_STILLS = "(max-aspect-ratio: 5/6)";
-
 const names = (...list: (string | false | undefined)[]) => list.filter(Boolean).join(" ");
 
 /**
@@ -61,6 +58,8 @@ function Film({ onFail }: { onFail: () => void }) {
   const [ready, setReady] = useState(false);
   const [behind, setBehind] = useState(false);
   const [standIn, setStandIn] = useState<number>();
+  const [at, setAt] = useState(0); // the part the scroll is at
+  const [arrived, setArrived] = useState<ReadonlySet<number>>(() => new Set()); // the parts whose stills are here
   const [running, setRunning] = useState(false);
   const [loud, setLoud] = useState(false);
   const [inSkills, setInSkills] = useState(false);
@@ -69,6 +68,8 @@ function Film({ onFail }: { onFail: () => void }) {
   const stage = useRef<HTMLDivElement>(null);
   const film = useRef<{ run: (on: boolean) => void; sound: (on: boolean) => Promise<void> }>(undefined);
   const trouble = useRef(0); // how often in a row it had to start again
+  const over = useRef<number>(undefined); // the still the film last handed over to
+  const here = useCallback((i: number) => setArrived((had) => (had.has(i) ? had : new Set(had).add(i))), []);
 
   useEffect(() => {
     const ending = new AbortController();
@@ -125,13 +126,6 @@ function Film({ onFail }: { onFail: () => void }) {
     };
   }, [onFail, round]);
 
-  // The stills can take over again at any moment, and on a slow line one that is only asked for then comes too late.
-  useEffect(() => {
-    if (!ready) return;
-    const upright = matchMedia(UPRIGHT_STILLS).matches ? "-tall" : "";
-    for (const { id } of PARTS) new Image().src = `${FILES}still/${id}${upright}.avif`;
-  }, [ready]);
-
   // Until the film is ready, the words follow the scroll all the same, each with its still. The still also stands in when
   // the visitor jumped ahead of the film, and there the engine has the words.
   useEffect(() => {
@@ -141,20 +135,28 @@ function Film({ onFail }: { onFail: () => void }) {
       const share = -top / Math.max(1, height - stage.current.offsetHeight);
       const T = when(Math.min(1, Math.max(0, share)) * way(END));
       setInSkills(T >= SKILLS);
-      if (ready && !behind) return;
       const now = WORDS.findLastIndex(([from]) => T >= from);
+      setAt(now);
+      if (ready && !behind) {
+        over.current = undefined;
+        return;
+      }
       if (!ready)
         stage.current.querySelectorAll<HTMLElement>("[data-words]").forEach((words, i) => {
           words.dataset.on = String(i === now);
         });
       if (top > innerHeight || bottom < 0) return;
-      setStandIn(now);
-      lay(stage.current, now);
+      // Once the film is up, a still takes its place only when it has arrived. Until then what is there stays: the last
+      // picture of the film, or the still before.
+      if (ready && arrived.has(now)) over.current = now;
+      const part = over.current ?? now;
+      setStandIn(part);
+      lay(stage.current, part);
     };
     look();
     addEventListener("scroll", look, { passive: true });
     return () => removeEventListener("scroll", look);
-  }, [ready, behind]);
+  }, [ready, behind, arrived]);
 
   const turn = () => {
     setLoud(!loud);
@@ -173,8 +175,22 @@ function Film({ onFail }: { onFail: () => void }) {
         className={css.anchor}
         style={{ top: `${(way(SKILLS) / way(END)) * (HEIGHT - 100)}svh` }}
       />
-      <div ref={stage} className={css.stage} data-ready={ready} data-late={behind}>
-        {standIn !== undefined && <StandIn key={standIn} part={PARTS[standIn]} />}
+      <div
+        ref={stage}
+        className={css.stage}
+        data-ready={ready}
+        data-late={behind && standIn !== undefined && arrived.has(standIn)}
+      >
+        {standIn !== undefined && <StandIn key={standIn} part={PARTS[standIn]} onLoad={() => here(standIn)} />}
+        {/* The stills around this place are fetched ahead of time: the film can fall behind at any moment. */}
+        {ready && (
+          <div hidden>
+            {PARTS.map(
+              (part, i) =>
+                i >= at - 1 && i <= at + 2 && <Still key={part.id} part={part} soon onLoad={() => here(i)} />,
+            )}
+          </div>
+        )}
         <div className={css.picture} data-picture aria-hidden />
         {PARTS.map((part) => (
           <Words key={part.id} part={part} />
@@ -285,18 +301,18 @@ function Words({ part, inTale }: { part: Part; inTale?: boolean }) {
 }
 
 /** A still in the place where the film will be. */
-function StandIn({ part }: { part: Part }) {
+function StandIn({ part, onLoad }: { part: Part; onLoad: () => void }) {
   return (
     <div className={css.standIn} aria-hidden>
-      <Still part={part} soon />
+      <Still part={part} soon onLoad={onLoad} />
     </div>
   );
 }
 
 /** Browsers that cannot show AVIF get a JPEG: many of those that do not get the film are old. */
-function Still({ part, soon }: { part: Part; soon?: boolean }) {
+function Still({ part, soon, onLoad }: { part: Part; soon?: boolean; onLoad?: () => void }) {
   const file = `${FILES}still/${part.id}`;
-  const tall = { media: UPRIGHT_STILLS, width: TALL.w, height: TALL.h };
+  const tall = { media: "(max-aspect-ratio: 5/6)", width: TALL.w, height: TALL.h };
   return (
     <picture className={css.still}>
       <source type="image/avif" srcSet={`${file}-tall.avif`} {...tall} />
@@ -310,6 +326,7 @@ function Still({ part, soon }: { part: Part; soon?: boolean }) {
         loading={soon ? "eager" : "lazy"}
         fetchPriority={soon ? "high" : "auto"}
         decoding="async"
+        onLoad={onLoad}
       />
     </picture>
   );
